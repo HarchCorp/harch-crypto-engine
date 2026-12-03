@@ -147,6 +147,19 @@ def _norm_sig(text):
     return m.group(1) if m else "unknown"
 
 
+def norm_dn(text):
+    """Normalize an openssl DN line ('subject=...' / 'issuer=...') across
+    openssl builds: strip the leading label, then canonicalize separator
+    spacing. OpenSSL 3.0.x prints 'CN = x, O = y' (padded); 3.4+ prints the
+    compact 'CN=x, O=y'. The same DN must compare equal in both — the lab
+    selftest's CA check and the issued_by edge matching depend on it."""
+    dn = (text or "").strip()
+    dn = re.sub(r"^(subject|issuer)\s*=\s*", "", dn, count=1, flags=re.IGNORECASE)
+    dn = re.sub(r"\s*=\s*", "=", dn)
+    dn = re.sub(r"\s*,\s*", ", ", dn)
+    return dn
+
+
 def _not_after_epoch(text):
     m = re.search(r"Not After\s*:\s*(.+)", text)
     if not m:
@@ -174,13 +187,11 @@ def collect_certfiles(paths):
         text = _openssl(["x509", "-noout", "-text"], raw)
         if text:
             algo, bits = _norm_pubkey(text)
-            subject = _openssl(["x509", "-noout", "-subject"], raw) or ""
-            issuer = _openssl(["x509", "-noout", "-issuer"], raw) or ""
             assets.append(dict(
                 kind="certificate", location=f, algorithm=algo, key_size=bits,
                 signature=_norm_sig(text), expires=_not_after_epoch(text),
-                subject=subject.strip().replace("subject=", ""),
-                issuer=issuer.strip().replace("issuer=", ""),
+                subject=norm_dn(_openssl(["x509", "-noout", "-subject"], raw)),
+                issuer=norm_dn(_openssl(["x509", "-noout", "-issuer"], raw)),
                 spki_sha256=spki_sha256_from_pem(raw),
                 source="certfile"))
             continue

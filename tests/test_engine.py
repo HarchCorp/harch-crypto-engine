@@ -150,5 +150,26 @@ class TestReport(unittest.TestCase):
             os.unlink(path)
 
 
+class TestDNNormalization(unittest.TestCase):
+    """subject/issuer DNs must compare equal whatever the openssl build
+    prints (3.0.x pads ' = ', 3.4+ is compact) — the lab CA check and the
+    issued_by edge matching depend on it (found on CI runners, 2026-12-03)."""
+
+    def test_openssl_30_padded_and_34_compact_compare_equal(self):
+        a = discovery.norm_dn("issuer=CN = lab-root-ca.harch")
+        b = discovery.norm_dn("issuer=CN=lab-root-ca.harch")
+        self.assertEqual(a, b)
+        self.assertEqual(a, "CN=lab-root-ca.harch")
+
+    def test_multi_rdn_label_stripping_and_empties(self):
+        self.assertEqual(discovery.norm_dn("subject=C = MA, O = Harch, CN = ca"),
+                         "C=MA, O=Harch, CN=ca")
+        self.assertEqual(discovery.norm_dn("subject=CN=portal.lab.harch"),
+                         "CN=portal.lab.harch")
+        self.assertEqual(discovery.norm_dn("issuer = CN = ca"), "CN=ca")
+        self.assertEqual(discovery.norm_dn(""), "")
+        self.assertEqual(discovery.norm_dn(None), "")
+
+
 if __name__ == "__main__":
     unittest.main()

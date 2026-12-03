@@ -23,7 +23,10 @@ risk score are unchanged; all v0.2 additions are additive.
 - `harch_crypto/discovery.py` — collectors additionally record the graph
   evidence: certificates carry `issuer` (DN) and `spki_sha256`, private keys
   and TLS endpoints carry `spki_sha256`. Additive fields; the risk engine
-  ignores them. `ENGINE_VERSION` bumped to 0.2.0.
+  ignores them. `ENGINE_VERSION` bumped to 0.2.0. subject/issuer DNs are
+  normalized at parse time (`norm_dn`) so the same DN compares equal whatever
+  the local openssl build prints (3.0.x pads ` = ` separators, 3.4+ is
+  compact) — found on CI runners where the lab CA check failed.
 - `harch_crypto/report.py` — report JSON gains two additive top-level keys
   `graph` (nodes+edges) and `chains`; the Markdown report gains a
   "Dependency chains" section. All v0.1.0 keys and sections unchanged.

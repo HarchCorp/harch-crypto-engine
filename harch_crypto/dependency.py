@@ -47,7 +47,7 @@ import re
 from datetime import datetime, timezone
 
 from .discovery import (  # noqa: F401 — same package, shared openssl pattern
-    ENGINE_NAME, ENGINE_VERSION, _openssl, spki_sha256_from_pem,
+    ENGINE_NAME, ENGINE_VERSION, _openssl, norm_dn, spki_sha256_from_pem,
     spki_sha256_from_private_pem,
 )
 from .risk import NIST_DATES, classify
@@ -79,14 +79,16 @@ def file_spki_fingerprint(path):
 
 
 def file_issuer_dn(path):
-    """Issuer DN of a certificate file, or None (openssl `x509 -issuer`)."""
+    """Issuer DN of a certificate file, or None (openssl `x509 -issuer`),
+    normalized across openssl builds (see discovery.norm_dn — 3.0.x pads
+    separators, 3.4+ is compact; both must compare equal)."""
     try:
         with open(path, "rb") as f:
             raw = f.read()
     except Exception:
         return None
     text = _openssl(["x509", "-noout", "-issuer"], raw) or ""
-    return text.strip().replace("issuer=", "", 1)
+    return norm_dn(text) or None
 
 
 # ---------------------------------------------------------------------------

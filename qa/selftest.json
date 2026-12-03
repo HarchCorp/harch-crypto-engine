@@ -55,7 +55,7 @@
   {
    "name": "inventory: live TLS endpoint (cert + protocol + cipher)",
    "ok": true,
-   "detail": "{'kind': 'tls-endpoint', 'location': '127.0.0.1:37547', 'algorithm': 'rsaEncryption', 'key_size': 2048, 'signature': 'sha256WithRSAEncryption', 'protocol': 'TLS"
+   "detail": "{'kind': 'tls-endpoint', 'location': '127.0.0.1:42555', 'algorithm': 'rsaEncryption', 'key_size': 2048, 'signature': 'sha256WithRSAEncryption', 'protocol': 'TLS"
   },
   {
    "name": "risk: reproducible (two identical passes)",
@@ -100,7 +100,7 @@
   {
    "name": "graph: serves edge — ephemeral TLS endpoint -> certificate it presents",
    "ok": true,
-   "detail": "[{'from': 'asset:127.0.0.1:37547', 'to': 'asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem', 'type': 'serves', 'evidence':"
+   "detail": "[{'from': 'asset:127.0.0.1:42555', 'to': 'asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem', 'type': 'serves', 'evidence':"
   },
   {
    "name": "graph: protects edges — every register system protects its asset(s)",
