@@ -1,19 +1,29 @@
 {
- "generated_at": "2026-12-03T09:19:30.875074+00:00",
- "engine": "harch-crypto-engine/0.1.0",
+ "generated_at": "2026-12-03T10:48:01.835519+00:00",
+ "engine": "harch-crypto-engine/0.2.0",
  "meta": {
   "scope": "laboratory fixtures"
  },
  "inventory": {
   "assets": [
    {
+    "kind": "private-key",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.key",
+    "algorithm": "rsa",
+    "key_size": 3072,
+    "spki_sha256": "3fb8c9c7e4311d0a3e3f7d2242e436c99d7b54c664912693225236fa4c533431",
+    "source": "certfile"
+   },
+   {
     "kind": "certificate",
     "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
     "algorithm": "rsaEncryption",
     "key_size": 2048,
     "signature": "sha256WithRSAEncryption",
-    "expires": "2036-11-30T09:19:30+00:00",
+    "expires": "2036-11-30T10:48:01+00:00",
     "subject": "CN=portal.lab.harch",
+    "issuer": "CN=lab-root-ca.harch",
+    "spki_sha256": "6fe164ce879e99b07e80f21e771b808ae821dd5caeb1ca00c24a21a163240ab1",
     "source": "certfile"
    },
    {
@@ -22,8 +32,10 @@
     "algorithm": "rsaEncryption",
     "key_size": 1024,
     "signature": "sha256WithRSAEncryption",
-    "expires": "2036-11-30T09:19:30+00:00",
+    "expires": "2036-11-30T10:48:01+00:00",
     "subject": "CN=legacy-payment.lab.harch",
+    "issuer": "CN=lab-root-ca.harch",
+    "spki_sha256": "7b792d5739bce1ed7c8aa279074e6639fad50afab31831d0a9b4bbeb59a86d59",
     "source": "certfile"
    },
    {
@@ -31,6 +43,7 @@
     "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.key",
     "algorithm": "rsa",
     "key_size": 1024,
+    "spki_sha256": "7b792d5739bce1ed7c8aa279074e6639fad50afab31831d0a9b4bbeb59a86d59",
     "source": "certfile"
    },
    {
@@ -38,6 +51,7 @@
     "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
     "algorithm": "rsa",
     "key_size": 2048,
+    "spki_sha256": "6fe164ce879e99b07e80f21e771b808ae821dd5caeb1ca00c24a21a163240ab1",
     "source": "certfile"
    },
    {
@@ -46,6 +60,19 @@
     "algorithm": "ec",
     "key_size": 256,
     "curve": "prime256v1",
+    "spki_sha256": "3cfa818149b3183796dfdc670fabc57c6963ce7e8fafec0719c1b09fe7bfa6e2",
+    "source": "certfile"
+   },
+   {
+    "kind": "certificate",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "algorithm": "rsaEncryption",
+    "key_size": 3072,
+    "signature": "sha256WithRSAEncryption",
+    "expires": "2036-11-30T10:48:00+00:00",
+    "subject": "CN=lab-root-ca.harch",
+    "issuer": "CN=lab-root-ca.harch",
+    "spki_sha256": "3fb8c9c7e4311d0a3e3f7d2242e436c99d7b54c664912693225236fa4c533431",
     "source": "certfile"
    },
    {
@@ -54,8 +81,10 @@
     "algorithm": "id-ecPublicKey",
     "key_size": 256,
     "signature": "ecdsa-with-SHA256",
-    "expires": "2036-11-30T09:19:30+00:00",
+    "expires": "2036-11-30T10:48:01+00:00",
     "subject": "CN=api.lab.harch",
+    "issuer": "CN=api.lab.harch",
+    "spki_sha256": "3cfa818149b3183796dfdc670fabc57c6963ce7e8fafec0719c1b09fe7bfa6e2",
     "source": "certfile"
    },
    {
@@ -113,13 +142,14 @@
    },
    {
     "kind": "tls-endpoint",
-    "location": "127.0.0.1:36067",
+    "location": "127.0.0.1:37547",
     "algorithm": "rsaEncryption",
     "key_size": 2048,
     "signature": "sha256WithRSAEncryption",
     "protocol": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "expires": "2036-11-30T09:19:30+00:00",
+    "expires": "2036-11-30T10:48:01+00:00",
+    "spki_sha256": "6fe164ce879e99b07e80f21e771b808ae821dd5caeb1ca00c24a21a163240ab1",
     "source": "tls"
    }
   ]
@@ -135,8 +165,10 @@
     "algorithm": "rsaEncryption",
     "key_size": 1024,
     "signature": "sha256WithRSAEncryption",
-    "expires": "2036-11-30T09:19:30+00:00",
+    "expires": "2036-11-30T10:48:01+00:00",
     "subject": "CN=legacy-payment.lab.harch",
+    "issuer": "CN=lab-root-ca.harch",
+    "spki_sha256": "7b792d5739bce1ed7c8aa279074e6639fad50afab31831d0a9b4bbeb59a86d59",
     "source": "certfile"
    },
    "ctx": {
@@ -155,6 +187,35 @@
   },
   {
    "rank": 2,
+   "score": 107,
+   "deadline": 2030,
+   "asset": {
+    "kind": "certificate",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "algorithm": "rsaEncryption",
+    "key_size": 3072,
+    "signature": "sha256WithRSAEncryption",
+    "expires": "2036-11-30T10:48:00+00:00",
+    "subject": "CN=lab-root-ca.harch",
+    "issuer": "CN=lab-root-ca.harch",
+    "spki_sha256": "3fb8c9c7e4311d0a3e3f7d2242e436c99d7b54c664912693225236fa4c533431",
+    "source": "certfile"
+   },
+   "ctx": {
+    "protects": "lab root of trust",
+    "sensitivity": 5,
+    "horizon": 2036,
+    "complexity": 3
+   },
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2036 — harvest-now-decrypt-later exposure",
+    "confidentiality horizon (2036) exceeds the mechanism's disallowance date",
+    "replacement complexity tier 3/3 — longer work starts earlier"
+   ]
+  },
+  {
+   "rank": 3,
    "score": 106,
    "deadline": 2030,
    "asset": {
@@ -162,6 +223,7 @@
     "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.key",
     "algorithm": "rsa",
     "key_size": 1024,
+    "spki_sha256": "7b792d5739bce1ed7c8aa279074e6639fad50afab31831d0a9b4bbeb59a86d59",
     "source": "certfile"
    },
    "ctx": {},
@@ -173,7 +235,7 @@
    ]
   },
   {
-   "rank": 3,
+   "rank": 4,
    "score": 103,
    "deadline": 2030,
    "asset": {
@@ -198,7 +260,7 @@
    ]
   },
   {
-   "rank": 4,
+   "rank": 5,
    "score": 96,
    "deadline": 2030,
    "asset": {
@@ -223,7 +285,7 @@
    ]
   },
   {
-   "rank": 5,
+   "rank": 6,
    "score": 86,
    "deadline": 2030,
    "asset": {
@@ -232,8 +294,10 @@
     "algorithm": "rsaEncryption",
     "key_size": 2048,
     "signature": "sha256WithRSAEncryption",
-    "expires": "2036-11-30T09:19:30+00:00",
+    "expires": "2036-11-30T10:48:01+00:00",
     "subject": "CN=portal.lab.harch",
+    "issuer": "CN=lab-root-ca.harch",
+    "spki_sha256": "6fe164ce879e99b07e80f21e771b808ae821dd5caeb1ca00c24a21a163240ab1",
     "source": "certfile"
    },
    "ctx": {
@@ -250,7 +314,7 @@
    ]
   },
   {
-   "rank": 6,
+   "rank": 7,
    "score": 86,
    "deadline": 2030,
    "asset": {
@@ -274,7 +338,7 @@
    ]
   },
   {
-   "rank": 7,
+   "rank": 8,
    "score": 86,
    "deadline": 2030,
    "asset": {
@@ -299,33 +363,15 @@
    ]
   },
   {
-   "rank": 8,
-   "score": 81,
-   "deadline": 2030,
-   "asset": {
-    "kind": "private-key",
-    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
-    "algorithm": "rsa",
-    "key_size": 2048,
-    "source": "certfile"
-   },
-   "ctx": {},
-   "reasons": [
-    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
-    "protected data must stay confidential past 2030 — harvest-now-decrypt-later exposure",
-    "replacement complexity tier 2/3 — longer work starts earlier"
-   ]
-  },
-  {
    "rank": 9,
    "score": 81,
    "deadline": 2030,
    "asset": {
     "kind": "private-key",
-    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.key",
-    "algorithm": "ec",
-    "key_size": 256,
-    "curve": "prime256v1",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.key",
+    "algorithm": "rsa",
+    "key_size": 3072,
+    "spki_sha256": "3fb8c9c7e4311d0a3e3f7d2242e436c99d7b54c664912693225236fa4c533431",
     "source": "certfile"
    },
    "ctx": {},
@@ -337,6 +383,45 @@
   },
   {
    "rank": 10,
+   "score": 81,
+   "deadline": 2030,
+   "asset": {
+    "kind": "private-key",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
+    "algorithm": "rsa",
+    "key_size": 2048,
+    "spki_sha256": "6fe164ce879e99b07e80f21e771b808ae821dd5caeb1ca00c24a21a163240ab1",
+    "source": "certfile"
+   },
+   "ctx": {},
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2030 — harvest-now-decrypt-later exposure",
+    "replacement complexity tier 2/3 — longer work starts earlier"
+   ]
+  },
+  {
+   "rank": 11,
+   "score": 81,
+   "deadline": 2030,
+   "asset": {
+    "kind": "private-key",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.key",
+    "algorithm": "ec",
+    "key_size": 256,
+    "curve": "prime256v1",
+    "spki_sha256": "3cfa818149b3183796dfdc670fabc57c6963ce7e8fafec0719c1b09fe7bfa6e2",
+    "source": "certfile"
+   },
+   "ctx": {},
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2030 — harvest-now-decrypt-later exposure",
+    "replacement complexity tier 2/3 — longer work starts earlier"
+   ]
+  },
+  {
+   "rank": 12,
    "score": 81,
    "deadline": 2030,
    "asset": {
@@ -354,18 +439,19 @@
    ]
   },
   {
-   "rank": 11,
+   "rank": 13,
    "score": 81,
    "deadline": 2030,
    "asset": {
     "kind": "tls-endpoint",
-    "location": "127.0.0.1:36067",
+    "location": "127.0.0.1:37547",
     "algorithm": "rsaEncryption",
     "key_size": 2048,
     "signature": "sha256WithRSAEncryption",
     "protocol": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "expires": "2036-11-30T09:19:30+00:00",
+    "expires": "2036-11-30T10:48:01+00:00",
+    "spki_sha256": "6fe164ce879e99b07e80f21e771b808ae821dd5caeb1ca00c24a21a163240ab1",
     "source": "tls"
    },
    "ctx": {},
@@ -376,7 +462,7 @@
    ]
   },
   {
-   "rank": 12,
+   "rank": 14,
    "score": 56,
    "deadline": 2030,
    "asset": {
@@ -385,8 +471,10 @@
     "algorithm": "id-ecPublicKey",
     "key_size": 256,
     "signature": "ecdsa-with-SHA256",
-    "expires": "2036-11-30T09:19:30+00:00",
+    "expires": "2036-11-30T10:48:01+00:00",
     "subject": "CN=api.lab.harch",
+    "issuer": "CN=api.lab.harch",
+    "spki_sha256": "3cfa818149b3183796dfdc670fabc57c6963ce7e8fafec0719c1b09fe7bfa6e2",
     "source": "certfile"
    },
    "ctx": {
@@ -401,7 +489,7 @@
    ]
   },
   {
-   "rank": 13,
+   "rank": 15,
    "score": 20,
    "deadline": 2035,
    "asset": {
@@ -422,7 +510,7 @@
    ]
   },
   {
-   "rank": 14,
+   "rank": 16,
    "score": 0,
    "deadline": null,
    "asset": {
@@ -442,6 +530,622 @@
    "reasons": [
     "post-quantum standard (FIPS 203/204/205) — no migration needed"
    ]
+  }
+ ],
+ "graph": {
+  "nodes": [
+   {
+    "id": "algo:ec-256",
+    "type": "algorithm",
+    "label": "EC 256",
+    "family": "ec",
+    "key_size": 256,
+    "quantum_vulnerable": true
+   },
+   {
+    "id": "algo:ec-null",
+    "type": "algorithm",
+    "label": "EC",
+    "family": "ec",
+    "key_size": null,
+    "quantum_vulnerable": true
+   },
+   {
+    "id": "algo:hmac-null",
+    "type": "algorithm",
+    "label": "HMAC",
+    "family": "hmac",
+    "key_size": null,
+    "quantum_vulnerable": false
+   },
+   {
+    "id": "algo:ml-kem-null",
+    "type": "algorithm",
+    "label": "ML-KEM",
+    "family": "ml-kem",
+    "key_size": null,
+    "quantum_vulnerable": false
+   },
+   {
+    "id": "algo:rsa-1024",
+    "type": "algorithm",
+    "label": "RSA 1024",
+    "family": "rsa",
+    "key_size": 1024,
+    "quantum_vulnerable": true
+   },
+   {
+    "id": "algo:rsa-2048",
+    "type": "algorithm",
+    "label": "RSA 2048",
+    "family": "rsa",
+    "key_size": 2048,
+    "quantum_vulnerable": true
+   },
+   {
+    "id": "algo:rsa-3072",
+    "type": "algorithm",
+    "label": "RSA 3072",
+    "family": "rsa",
+    "key_size": 3072,
+    "quantum_vulnerable": true
+   },
+   {
+    "id": "algo:rsa-null",
+    "type": "algorithm",
+    "label": "RSA",
+    "family": "rsa",
+    "key_size": null,
+    "quantum_vulnerable": true
+   },
+   {
+    "id": "algo:sha1-null",
+    "type": "algorithm",
+    "label": "SHA1",
+    "family": "sha1",
+    "key_size": null,
+    "quantum_vulnerable": false
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.key",
+    "type": "private-key",
+    "label": "api_ecdsa_p256.key",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.key",
+    "algorithm": "ec",
+    "key_size": 256
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem",
+    "type": "certificate",
+    "label": "CN=api.lab.harch",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem",
+    "algorithm": "id-ecPublicKey",
+    "key_size": 256
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.key",
+    "type": "private-key",
+    "label": "ca_root_rsa3072.key",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.key",
+    "algorithm": "rsa",
+    "key_size": 3072
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "type": "certificate",
+    "label": "CN=lab-root-ca.harch",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "algorithm": "rsaEncryption",
+    "key_size": 3072
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.key",
+    "type": "private-key",
+    "label": "legacy_payment_rsa1024.key",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.key",
+    "algorithm": "rsa",
+    "key_size": 1024
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem",
+    "type": "certificate",
+    "label": "CN=legacy-payment.lab.harch",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem",
+    "algorithm": "rsaEncryption",
+    "key_size": 1024
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
+    "type": "private-key",
+    "label": "portal_rsa2048.key",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
+    "algorithm": "rsa",
+    "key_size": 2048
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
+    "type": "certificate",
+    "label": "CN=portal.lab.harch",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
+    "algorithm": "rsaEncryption",
+    "key_size": 2048
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gateway.js",
+    "type": "source-reference",
+    "label": "legacy_gateway.js",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gateway.js",
+    "algorithm": "rsa",
+    "key_size": null
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gateway.js#2",
+    "type": "source-reference",
+    "label": "legacy_gateway.js",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gateway.js",
+    "algorithm": "sha1",
+    "key_size": null
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/payments_service.py",
+    "type": "source-reference",
+    "label": "payments_service.py",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/payments_service.py",
+    "algorithm": "rsa",
+    "key_size": null
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/pqc_pilot.go",
+    "type": "source-reference",
+    "label": "pqc_pilot.go",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/pqc_pilot.go",
+    "algorithm": "ml-kem",
+    "key_size": null
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/keys_jwk.json",
+    "type": "jwk",
+    "label": "keys_jwk.json",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/keys_jwk.json",
+    "algorithm": "ES256",
+    "key_size": null
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/legacy_hs256.json",
+    "type": "jwt",
+    "label": "legacy_hs256.json",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/legacy_hs256.json",
+    "algorithm": "HS256",
+    "key_size": null
+   },
+   {
+    "id": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/session_rs256.json",
+    "type": "jwt",
+    "label": "session_rs256.json",
+    "location": "/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/session_rs256.json",
+    "algorithm": "RS256",
+    "key_size": null
+   },
+   {
+    "id": "asset:127.0.0.1:37547",
+    "type": "tls-endpoint",
+    "label": "127.0.0.1:37547",
+    "location": "127.0.0.1:37547",
+    "algorithm": "rsaEncryption",
+    "key_size": 2048
+   },
+   {
+    "id": "sys:customer-portal-sessions",
+    "type": "system",
+    "label": "customer portal sessions"
+   },
+   {
+    "id": "sys:internal-api-authentication",
+    "type": "system",
+    "label": "internal API authentication"
+   },
+   {
+    "id": "sys:lab-root-of-trust",
+    "type": "system",
+    "label": "lab root of trust"
+   },
+   {
+    "id": "sys:legacy-cardholder-data-flows",
+    "type": "system",
+    "label": "legacy cardholder data flows"
+   },
+   {
+    "id": "sys:legacy-gateway-sessions",
+    "type": "system",
+    "label": "legacy gateway sessions"
+   },
+   {
+    "id": "sys:legacy-mobile-sessions",
+    "type": "system",
+    "label": "legacy mobile sessions"
+   },
+   {
+    "id": "sys:payment-service-key-material",
+    "type": "system",
+    "label": "payment service key material"
+   },
+   {
+    "id": "sys:portal-session-tokens",
+    "type": "system",
+    "label": "portal session tokens"
+   },
+   {
+    "id": "sys:pqc-pilot-channel",
+    "type": "system",
+    "label": "pqc pilot channel"
+   }
+  ],
+  "edges": [
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.key",
+    "to": "algo:ec-256",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem",
+    "to": "algo:ec-256",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.key",
+    "type": "key_match",
+    "evidence": "spki-sha256:3cfa818149b3"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.key",
+    "to": "algo:rsa-3072",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "to": "algo:rsa-3072",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.key",
+    "type": "key_match",
+    "evidence": "spki-sha256:3fb8c9c7e431"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.key",
+    "to": "algo:rsa-1024",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem",
+    "to": "algo:rsa-1024",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "type": "issued_by",
+    "evidence": "issuer-dn-match"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.key",
+    "type": "key_match",
+    "evidence": "spki-sha256:7b792d5739bc"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
+    "to": "algo:rsa-2048",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
+    "to": "algo:rsa-2048",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "type": "issued_by",
+    "evidence": "issuer-dn-match"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
+    "type": "key_match",
+    "evidence": "spki-sha256:6fe164ce879e"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gateway.js",
+    "to": "algo:rsa-null",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gateway.js#2",
+    "to": "algo:sha1-null",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/payments_service.py",
+    "to": "algo:rsa-null",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/pqc_pilot.go",
+    "to": "algo:ml-kem-null",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/keys_jwk.json",
+    "to": "algo:ec-null",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/legacy_hs256.json",
+    "to": "algo:hmac-null",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/session_rs256.json",
+    "to": "algo:rsa-null",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:127.0.0.1:37547",
+    "to": "algo:rsa-2048",
+    "type": "uses_algorithm",
+    "evidence": "inventory"
+   },
+   {
+    "from": "asset:127.0.0.1:37547",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
+    "type": "serves",
+    "evidence": "spki-sha256:6fe164ce879e"
+   },
+   {
+    "from": "sys:customer-portal-sessions",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
+    "type": "protects",
+    "evidence": "asset-register"
+   },
+   {
+    "from": "sys:internal-api-authentication",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem",
+    "type": "protects",
+    "evidence": "asset-register"
+   },
+   {
+    "from": "sys:lab-root-of-trust",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "type": "protects",
+    "evidence": "asset-register"
+   },
+   {
+    "from": "sys:legacy-cardholder-data-flows",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem",
+    "type": "protects",
+    "evidence": "asset-register"
+   },
+   {
+    "from": "sys:legacy-gateway-sessions",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gateway.js",
+    "type": "protects",
+    "evidence": "asset-register"
+   },
+   {
+    "from": "sys:legacy-gateway-sessions",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gateway.js#2",
+    "type": "protects",
+    "evidence": "asset-register"
+   },
+   {
+    "from": "sys:legacy-mobile-sessions",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/legacy_hs256.json",
+    "type": "protects",
+    "evidence": "asset-register"
+   },
+   {
+    "from": "sys:payment-service-key-material",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/payments_service.py",
+    "type": "protects",
+    "evidence": "asset-register"
+   },
+   {
+    "from": "sys:portal-session-tokens",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/session_rs256.json",
+    "type": "protects",
+    "evidence": "asset-register"
+   },
+   {
+    "from": "sys:pqc-pilot-channel",
+    "to": "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/pqc_pilot.go",
+    "type": "protects",
+    "evidence": "asset-register"
+   }
+  ]
+ },
+ "chains": [
+  {
+   "system": "sys:legacy-cardholder-data-flows",
+   "trigger": "quantum-deprecation",
+   "deadline": 2030,
+   "path": [
+    "sys:legacy-cardholder-data-flows",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem",
+    "algo:rsa-1024"
+   ],
+   "score": 132,
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "key size 1024 below the accepted minimum (2048) for rsa",
+    "protected data must stay confidential past 2036 — harvest-now-decrypt-later exposure",
+    "confidentiality horizon (2036) exceeds the mechanism's disallowance date",
+    "replacement complexity tier 3/3 — longer work starts earlier"
+   ],
+   "paths_count": 2
+  },
+  {
+   "system": "sys:customer-portal-sessions",
+   "trigger": "quantum-deprecation",
+   "deadline": 2030,
+   "path": [
+    "sys:customer-portal-sessions",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "algo:rsa-3072"
+   ],
+   "score": 107,
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2036 — harvest-now-decrypt-later exposure",
+    "confidentiality horizon (2036) exceeds the mechanism's disallowance date",
+    "replacement complexity tier 3/3 — longer work starts earlier"
+   ],
+   "paths_count": 2
+  },
+  {
+   "system": "sys:lab-root-of-trust",
+   "trigger": "quantum-deprecation",
+   "deadline": 2030,
+   "path": [
+    "sys:lab-root-of-trust",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "algo:rsa-3072"
+   ],
+   "score": 107,
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2036 — harvest-now-decrypt-later exposure",
+    "confidentiality horizon (2036) exceeds the mechanism's disallowance date",
+    "replacement complexity tier 3/3 — longer work starts earlier"
+   ],
+   "paths_count": 2
+  },
+  {
+   "system": "sys:legacy-cardholder-data-flows",
+   "trigger": "quantum-deprecation",
+   "deadline": 2030,
+   "path": [
+    "sys:legacy-cardholder-data-flows",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
+    "algo:rsa-3072"
+   ],
+   "score": 107,
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2036 — harvest-now-decrypt-later exposure",
+    "confidentiality horizon (2036) exceeds the mechanism's disallowance date",
+    "replacement complexity tier 3/3 — longer work starts earlier"
+   ],
+   "paths_count": 2
+  },
+  {
+   "system": "sys:payment-service-key-material",
+   "trigger": "quantum-deprecation",
+   "deadline": 2030,
+   "path": [
+    "sys:payment-service-key-material",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/payments_service.py",
+    "algo:rsa-null"
+   ],
+   "score": 103,
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2036 — harvest-now-decrypt-later exposure",
+    "confidentiality horizon (2036) exceeds the mechanism's disallowance date",
+    "replacement complexity tier 2/3 — longer work starts earlier"
+   ],
+   "paths_count": 1
+  },
+  {
+   "system": "sys:legacy-gateway-sessions",
+   "trigger": "quantum-deprecation",
+   "deadline": 2030,
+   "path": [
+    "sys:legacy-gateway-sessions",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gateway.js",
+    "algo:rsa-null"
+   ],
+   "score": 96,
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2033 — harvest-now-decrypt-later exposure",
+    "confidentiality horizon (2033) exceeds the mechanism's disallowance date",
+    "replacement complexity tier 3/3 — longer work starts earlier"
+   ],
+   "paths_count": 1
+  },
+  {
+   "system": "sys:customer-portal-sessions",
+   "trigger": "quantum-deprecation",
+   "deadline": 2030,
+   "path": [
+    "sys:customer-portal-sessions",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
+    "algo:rsa-2048"
+   ],
+   "score": 86,
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2032 — harvest-now-decrypt-later exposure",
+    "confidentiality horizon (2032) exceeds the mechanism's disallowance date",
+    "replacement complexity tier 2/3 — longer work starts earlier"
+   ],
+   "paths_count": 2
+  },
+  {
+   "system": "sys:portal-session-tokens",
+   "trigger": "quantum-deprecation",
+   "deadline": 2030,
+   "path": [
+    "sys:portal-session-tokens",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/session_rs256.json",
+    "algo:rsa-null"
+   ],
+   "score": 86,
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2031 — harvest-now-decrypt-later exposure",
+    "confidentiality horizon (2031) exceeds the mechanism's disallowance date",
+    "replacement complexity tier 2/3 — longer work starts earlier"
+   ],
+   "paths_count": 1
+  },
+  {
+   "system": "sys:internal-api-authentication",
+   "trigger": "quantum-deprecation",
+   "deadline": 2030,
+   "path": [
+    "sys:internal-api-authentication",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem",
+    "asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.key",
+    "algo:ec-256"
+   ],
+   "score": 81,
+   "reasons": [
+    "quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2035 (NIST IR 8547)",
+    "protected data must stay confidential past 2030 — harvest-now-decrypt-later exposure",
+    "replacement complexity tier 2/3 — longer work starts earlier"
+   ],
+   "paths_count": 2
   }
  ]
 }

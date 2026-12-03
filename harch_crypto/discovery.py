@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Harch CryptoMap engine — cryptographic asset discovery (v0.1).
+"""Harch CryptoMap engine — cryptographic asset discovery (v0.2).
 
 Inventories WHERE an estate depends on cryptographic mechanisms. This is a
 DEFENSIVE discovery tool: it records what is deployed, classifies published
@@ -16,6 +16,11 @@ Collectors (all read-only, all against explicitly authorized scopes):
 
 Output: a normalized inventory (list of assets) + a CBOM-flavoured JSON.
 
+Since v0.2 the collectors also record the EVIDENCE the dependency graph
+(harch_crypto/dependency.py) is derived from: certificate assets carry their
+issuer DN and SPKI SHA-256 fingerprint, key and TLS-endpoint assets their SPKI
+fingerprint. These fields are additive — the risk engine ignores them.
+
 Usage:
     harch-crypto scan --scope /authorized/dir --out inv.json --cbom cbom.json
     harch-crypto tls --host host.example.com --port 443 --out tls.json
@@ -24,6 +29,7 @@ Chantier 30 success criterion #1 (inventory engine on lab infrastructure).
 """
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -34,7 +40,7 @@ import sys
 from datetime import datetime, timezone
 
 ENGINE_NAME = "harch-crypto-engine"
-ENGINE_VERSION = "0.1.0"
+ENGINE_VERSION = "0.2.0"
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -49,6 +55,58 @@ def _openssl(args, data=None):
         return p.stdout.decode("utf-8", "replace")
     except Exception:
         return None
+
+
+def _openssl_bytes(args, data=None):
+    """Run an openssl subcommand; return raw stdout bytes or None on failure.
+
+    Binary-safe variant of _openssl, used for DER output (SPKI hashing).
+    """
+    try:
+        p = subprocess.run(["openssl"] + args, input=data, capture_output=True, timeout=20)
+        if p.returncode != 0:
+            return None
+        return p.stdout
+    except Exception:
+        return None
+
+
+def spki_sha256_from_pem(pem):
+    """SHA-256 hex fingerprint of the DER SubjectPublicKeyInfo of a PEM object.
+
+    Accepts a PEM X.509 certificate (str or bytes). Uses the openssl CLI only
+    (no third-party parsing): extract the public key, convert to DER, hash.
+    Returns None when openssl cannot parse the input — the caller decides
+    whether that means "no evidence" (never an invented fact).
+    """
+    if not pem:
+        return None
+    if isinstance(pem, bytes):
+        pem = pem.decode("utf-8", "replace")
+    pub_pem = _openssl(["x509", "-noout", "-pubkey"], pem.encode("utf-8"))
+    if not pub_pem:
+        return None
+    return spki_sha256_from_pubkey_pem(pub_pem)
+
+
+def spki_sha256_from_pubkey_pem(pub_pem):
+    """SHA-256 hex fingerprint of a PEM SubjectPublicKeyInfo (public key)."""
+    der = _openssl_bytes(["pkey", "-pubin", "-outform", "DER"],
+                         pub_pem.encode("utf-8") if isinstance(pub_pem, str) else pub_pem)
+    if not der:
+        return None
+    return hashlib.sha256(der).hexdigest()
+
+
+def spki_sha256_from_private_pem(pem):
+    """SHA-256 hex fingerprint of the SPKI of a PEM private key."""
+    if not pem:
+        return None
+    der = _openssl_bytes(["pkey", "-pubout", "-outform", "DER"],
+                         pem.encode("utf-8") if isinstance(pem, str) else pem)
+    if not der:
+        return None
+    return hashlib.sha256(der).hexdigest()
 
 
 def _pem_files(paths):
@@ -117,10 +175,13 @@ def collect_certfiles(paths):
         if text:
             algo, bits = _norm_pubkey(text)
             subject = _openssl(["x509", "-noout", "-subject"], raw) or ""
+            issuer = _openssl(["x509", "-noout", "-issuer"], raw) or ""
             assets.append(dict(
                 kind="certificate", location=f, algorithm=algo, key_size=bits,
                 signature=_norm_sig(text), expires=_not_after_epoch(text),
                 subject=subject.strip().replace("subject=", ""),
+                issuer=issuer.strip().replace("issuer=", ""),
+                spki_sha256=spki_sha256_from_pem(raw),
                 source="certfile"))
             continue
         # --- RSA private key?
@@ -130,6 +191,7 @@ def collect_certfiles(paths):
             assets.append(dict(
                 kind="private-key", location=f, algorithm="rsa",
                 key_size=int(m.group(1)) if m else None,
+                spki_sha256=spki_sha256_from_private_pem(raw),
                 source="certfile"))
             continue
         # --- EC private key?
@@ -141,6 +203,7 @@ def collect_certfiles(paths):
                 kind="private-key", location=f, algorithm="ec",
                 key_size=int(m.group(1)) if m else None,
                 curve=curve.group(1) if curve else None,
+                spki_sha256=spki_sha256_from_private_pem(raw),
                 source="certfile"))
     return assets
 
@@ -169,7 +232,8 @@ def collect_tls(host, port, timeout=8):
             kind="tls-endpoint", location="%s:%s" % (host, port), algorithm=algo,
             key_size=bits, signature=_norm_sig(text or ""), protocol=version,
             cipher=suite[0] if suite else None,
-            expires=_not_after_epoch(text or ""), source="tls"))
+            expires=_not_after_epoch(text or ""),
+            spki_sha256=spki_sha256_from_pem(pem), source="tls"))
     except Exception as e:
         assets.append(dict(kind="tls-endpoint", location="%s:%s" % (host, port),
                            algorithm=None, error=str(e)[:120], source="tls"))

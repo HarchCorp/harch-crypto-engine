@@ -1,11 +1,16 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""Harch CryptoMap engine — report export (v0.1).
+"""Harch CryptoMap engine — report export (v0.2).
 
 Produces the deliverable a security leader can hand to their board
 (Chantier 30, success criterion #6): a Markdown report + a machine-readable
 JSON, both derived from the inventory and the risk queue. No invented facts:
 every line comes from the scan output or the register the client validated.
+
+Since v0.2 the report also carries the dependency graph: the JSON gains two
+ADDITIVE top-level keys ("graph": nodes+edges, "chains": deprecation-impact
+chains) and the Markdown gains a "Dependency chains" section. All v0.1.0
+keys and sections are unchanged — existing consumers are unaffected.
 """
 import json
 from datetime import datetime, timezone
@@ -13,7 +18,7 @@ from datetime import datetime, timezone
 from . import ENGINE_NAME, ENGINE_VERSION
 
 
-def export_markdown(inv, queue, out_path, meta=None):
+def export_markdown(inv, queue, out_path, meta=None, graph=None, chains=None):
     lines = []
     ap = lines.append
     ap("# Cryptographic inventory and post-quantum exposure — lab report")
@@ -101,6 +106,34 @@ def export_markdown(inv, queue, out_path, meta=None):
     for t, d in phases:
         ap("- **%s.** %s" % (t, d))
     ap("")
+    # ---- dependency chains (v0.2, additive — only when graph data is passed)
+    if chains is None and isinstance(graph, dict):
+        chains = graph.get("chains")
+    if chains is not None:
+        ap("## 6. Dependency chains")
+        ap("")
+        ap("When NIST IR 8547 deprecates quantum-vulnerable public-key mechanisms "
+           "after 2030, these business systems are exposed through the paths "
+           "below. Scores, deadlines and reasons come from the risk engine's "
+           "existing results for the terminal asset of each chain.")
+        ap("")
+        if chains:
+            labels = {n["id"]: n.get("label") or n["id"]
+                      for n in (graph or {}).get("nodes", [])}
+            ap("| System | Exposure path | Score | Deadline | Paths |")
+            ap("|---|---|---|---|---|")
+            for c in chains[:25]:
+                path = " → ".join(labels.get(i, i) for i in c["path"])
+                ap("| %s | %s | %d | %s | %d |" % (
+                    labels.get(c["system"], c["system"]), path,
+                    c["score"], c["deadline"], c["paths_count"]))
+            if len(chains) > 25:
+                ap("| … | %d more chains (see the JSON export) | | | |" % (len(chains) - 25))
+        else:
+            ap("_No deprecation-impact chain found: no business system reaches a "
+               "quantum-vulnerable algorithm through the evidenced graph._")
+        ap("")
+
     ap("_Laboratory report from the Harch Cryptographic Intelligence branch. "
        "The prototype runs on laboratory infrastructure only; commercial "
        "engagements run under written authorization on a scope defined with the client._")
@@ -110,7 +143,7 @@ def export_markdown(inv, queue, out_path, meta=None):
     return out_path
 
 
-def export_json(inv, queue, out_path, meta=None):
+def export_json(inv, queue, out_path, meta=None, graph=None, chains=None):
     doc = dict(
         generated_at=datetime.now(timezone.utc).isoformat(),
         engine="%s/%s" % (ENGINE_NAME, ENGINE_VERSION),
@@ -119,6 +152,13 @@ def export_json(inv, queue, out_path, meta=None):
         priorities=[dict(rank=x["rank"], score=x["score"], deadline=x["deadline"],
                          asset=x["asset"], ctx=x.get("ctx"), reasons=x["reasons"])
                     for x in queue])
+    if graph is not None:
+        # v0.2, additive: the dependency graph (nodes + edges) and the
+        # deprecation-impact chains. Existing keys stay byte-identical.
+        doc["graph"] = dict(nodes=graph.get("nodes") or [],
+                            edges=graph.get("edges") or [])
+    if chains is not None:
+        doc["chains"] = chains
     with open(out_path, "w", encoding="utf-8") as f:
         json.dump(doc, f, indent=1, ensure_ascii=False)
     return out_path

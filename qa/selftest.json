@@ -1,6 +1,6 @@
 {
- "passed": 18,
- "total": 18,
+ "passed": 31,
+ "total": 31,
  "results": [
   {
    "name": "fixtures generated (certs, JOSE, sources, register)",
@@ -23,9 +23,14 @@
    "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem', 'algorithm': 'id-ecPublicKey', 'key_size"
   },
   {
+   "name": "inventory: lab root CA certificate (RSA-3072) detected",
+   "ok": true,
+   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem', 'algorithm': 'rsaEncryption', 'key_size"
+  },
+  {
    "name": "inventory: private keys detected",
    "ok": true,
-   "detail": "3"
+   "detail": "4"
   },
   {
    "name": "inventory: JWT RS256 detected",
@@ -50,7 +55,7 @@
   {
    "name": "inventory: live TLS endpoint (cert + protocol + cipher)",
    "ok": true,
-   "detail": "{'kind': 'tls-endpoint', 'location': '127.0.0.1:36067', 'algorithm': 'rsaEncryption', 'key_size': 2048, 'signature': 'sha256WithRSAEncryption', 'protocol': 'TLS"
+   "detail": "{'kind': 'tls-endpoint', 'location': '127.0.0.1:37547', 'algorithm': 'rsaEncryption', 'key_size': 2048, 'signature': 'sha256WithRSAEncryption', 'protocol': 'TLS"
   },
   {
    "name": "risk: reproducible (two identical passes)",
@@ -73,6 +78,56 @@
    "detail": ""
   },
   {
+   "name": "risk: pre-existing asset scores unchanged from v0.1.0 (incl. gateway rsa/sha1)",
+   "ok": true,
+   "detail": "[86, 96]"
+  },
+  {
+   "name": "graph: builds and validates against the contract (schema, unique ids, edges reference existing nodes)",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "graph: issued_by edges — RSA leaves -> lab root CA (issuer DN match)",
+   "ok": true,
+   "detail": "[{'from': 'asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem', 'to': 'asset:/home/z/my-project/harch-crypto-engine/"
+  },
+  {
+   "name": "graph: key_match edge — portal certificate -> portal private key (SPKI)",
+   "ok": true,
+   "detail": "[{'from': 'asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem', 'to': 'asset:/home/z/my-project/harch-crypto-engine/lab/out/"
+  },
+  {
+   "name": "graph: serves edge — ephemeral TLS endpoint -> certificate it presents",
+   "ok": true,
+   "detail": "[{'from': 'asset:127.0.0.1:37547', 'to': 'asset:/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem', 'type': 'serves', 'evidence':"
+  },
+  {
+   "name": "graph: protects edges — every register system protects its asset(s)",
+   "ok": true,
+   "detail": "(9, 10)"
+  },
+  {
+   "name": "graph: uses_algorithm — each asset gets exactly one algorithm edge",
+   "ok": true,
+   "detail": "(16, 16)"
+  },
+  {
+   "name": "graph: deterministic (two consecutive builds identical)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "graph: chains — exactly the expected (system, quantum-vulnerable algorithm) pairs; none for HMAC/ML-KEM systems",
+   "ok": true,
+   "detail": "[]"
+  },
+  {
+   "name": "graph: chain traverses issued_by (system -> leaf -> CA -> RSA-3072), score sourced from the risk results, deadline 2030",
+   "ok": true,
+   "detail": "{'system': 'sys:customer-portal-sessions', 'trigger': 'quantum-deprecation', 'deadline': 2030, 'path': ['sys:customer-portal-sessions', 'asset:/home/z/my-projec"
+  },
+  {
    "name": "report: markdown exported with the 5 sections",
    "ok": true,
    "detail": ""
@@ -83,7 +138,17 @@
    "detail": ""
   },
   {
+   "name": "report: markdown gains the Dependency chains section (business-readable)",
+   "ok": true,
+   "detail": ""
+  },
+  {
    "name": "report: JSON exported and consistent with the inventory",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "report: JSON gains the additive 'graph' and 'chains' keys",
    "ok": true,
    "detail": ""
   },
@@ -93,5 +158,5 @@
    "detail": ""
   }
  ],
- "summary": "Harch CryptoMap engine v0.1.0 — selftest on laboratory fixtures only"
+ "summary": "Harch CryptoMap engine v0.2.0 — selftest on laboratory fixtures only"
 }

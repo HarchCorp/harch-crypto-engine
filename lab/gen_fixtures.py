@@ -4,7 +4,15 @@
 
 Generates, under lab/out/fixtures/ (gitignored — nothing generated is
 committed):
-  - certificates: RSA-1024 (undersized), RSA-2048, ECDSA P-256
+  - a lab ROOT CA (RSA-3072, CN=lab-root-ca.harch) that signs the RSA leaf
+    certificates, so the dependency graph has real issuer chains
+  - leaf certificates: RSA-1024 (undersized), RSA-2048, ECDSA P-256 —
+    key material, algorithms, key sizes, subjects and self/CA signature
+    fields are the same as in v0.1.0, so existing risk scores do not change
+    (deliberate deviation: the ECDSA leaf stays SELF-SIGNED — signing it with
+    the RSA CA would change its signature field to sha256WithRSAEncryption,
+    which the parity-locked risk.classify() falls back to for `id-ecPublicKey`,
+    misclassifying it as family rsa with a false weak 256-bit key, 56 -> 81)
   - JOSE artefacts: an RS256 JWT, an HS256 JWT, an EC JWK
   - source files with deliberate cryptographic references
   - assets_register.json: sensitivity / horizon / complexity per fixture —
@@ -32,15 +40,37 @@ def sh(args):
 def gen_certs():
     d = os.path.join(OUT, "certs")
     os.makedirs(d, exist_ok=True)
-    # RSA-1024 — deliberately undersized (legacy payment host)
-    sh(["openssl", "req", "-x509", "-newkey", "rsa:1024", "-keyout", d + "/legacy_payment_rsa1024.key",
-        "-out", d + "/legacy_payment_rsa1024.pem", "-days", "3650", "-nodes",
-        "-subj", "/CN=legacy-payment.lab.harch"])
-    # RSA-2048 — standard today, deprecated after 2030 (IR 8547)
-    sh(["openssl", "req", "-x509", "-newkey", "rsa:2048", "-keyout", d + "/portal_rsa2048.key",
-        "-out", d + "/portal_rsa2048.pem", "-days", "3650", "-nodes",
-        "-subj", "/CN=portal.lab.harch"])
-    # ECDSA P-256
+    # Lab root CA — RSA-3072, the root of trust the RSA leaves are signed with.
+    # Its quantum-vulnerable key creates NEW exposure for every system whose
+    # leaf certificate it signs (deprecation-impact chain via issued_by).
+    sh(["openssl", "req", "-x509", "-newkey", "rsa:3072",
+        "-keyout", d + "/ca_root_rsa3072.key", "-out", d + "/ca_root_rsa3072.pem",
+        "-days", "3650", "-nodes", "-subj", "/CN=lab-root-ca.harch"])
+    ca_cert, ca_key = d + "/ca_root_rsa3072.pem", d + "/ca_root_rsa3072.key"
+
+    def sign(key_args, keyfile, csrfile, pemfile, subject):
+        """Generate a leaf key (same algorithm/size as v0.1.0) + a CA-signed cert.
+
+        The leaf key material, algorithm, key size and subject are identical to
+        the v0.1.0 self-signed fixtures; only the issuer DN changes (the lab
+        root CA), which the risk engine does not score.
+        """
+        sh(["openssl", "req", "-new"] + key_args +
+           ["-keyout", keyfile, "-out", csrfile, "-nodes", "-subj", subject])
+        sh(["openssl", "x509", "-req", "-in", csrfile,
+            "-CA", ca_cert, "-CAkey", ca_key, "-CAcreateserial",
+            "-days", "3650", "-out", pemfile])
+
+    # RSA-1024 — deliberately undersized (legacy payment host), CA-signed
+    sign(["-newkey", "rsa:1024"], d + "/legacy_payment_rsa1024.key",
+         d + "/legacy_payment_rsa1024.csr", d + "/legacy_payment_rsa1024.pem",
+         "/CN=legacy-payment.lab.harch")
+    # RSA-2048 — standard today, deprecated after 2030 (IR 8547), CA-signed
+    sign(["-newkey", "rsa:2048"], d + "/portal_rsa2048.key",
+         d + "/portal_rsa2048.csr", d + "/portal_rsa2048.pem",
+         "/CN=portal.lab.harch")
+    # ECDSA P-256 — stays SELF-SIGNED, byte-for-byte the v0.1.0 shape (see
+    # module docstring: an RSA-CA signature would change its risk score)
     sh(["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-noout",
         "-out", d + "/api_ecdsa_p256.key"])
     sh(["openssl", "req", "-x509", "-key", d + "/api_ecdsa_p256.key",
@@ -91,6 +121,8 @@ def gen_source():
 
 def gen_register():
     reg = {
+        os.path.join(OUT, "certs", "ca_root_rsa3072.pem"): dict(
+            protects="lab root of trust", sensitivity=5, horizon=2036, complexity=3),
         os.path.join(OUT, "certs", "legacy_payment_rsa1024.pem"): dict(
             protects="legacy cardholder data flows", sensitivity=5, horizon=2036, complexity=3),
         os.path.join(OUT, "certs", "portal_rsa2048.pem"): dict(

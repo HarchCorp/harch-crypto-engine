@@ -4,7 +4,8 @@
 
 Runs the full pipeline against the lab fixtures ONLY:
   generate fixtures -> scan (certs, JOSE, source) + live TLS against a local
-  ephemeral server -> risk prioritization -> report export -> assertions.
+  ephemeral server -> risk prioritization -> dependency graph + chains ->
+  report export -> assertions.
 
 Writes qa/selftest.json. Exit code 1 on any failure.
 """
@@ -20,7 +21,7 @@ REPO = os.path.dirname(HERE)
 sys.path.insert(0, REPO)
 sys.path.insert(0, HERE)
 
-from harch_crypto import discovery, risk, report  # noqa: E402
+from harch_crypto import discovery, risk, report, dependency  # noqa: E402
 import gen_fixtures  # noqa: E402
 
 QA = os.path.join(REPO, "qa", "selftest.json")
@@ -62,10 +63,14 @@ def main():
     rsa1024 = next((c for c in certs if c.get("key_size") == 1024), None)
     rsa2048 = next((c for c in certs if c.get("key_size") == 2048), None)
     ecdsa = next((c for c in certs if "ecPublicKey" in (c.get("algorithm") or "")), None)
+    ca_cert = next((c for c in certs if c.get("key_size") == 3072), None)
 
     check("inventory: RSA-1024 certificate detected", rsa1024 is not None, rsa1024)
     check("inventory: RSA-2048 certificate detected", rsa2048 is not None, rsa2048)
     check("inventory: ECDSA P-256 certificate detected", ecdsa is not None, ecdsa)
+    check("inventory: lab root CA certificate (RSA-3072) detected",
+          ca_cert is not None and ca_cert.get("issuer") == "CN=lab-root-ca.harch",
+          ca_cert)
     check("inventory: private keys detected", len(keys) >= 3, len(keys))
     check("inventory: JWT RS256 detected", any(j.get("algorithm") == "RS256" for j in jwts), jwts)
     check("inventory: JWT HS256 detected", any(j.get("algorithm") == "HS256" for j in jwts), jwts)
@@ -104,21 +109,149 @@ def main():
     reasons_ok = all(isinstance(x["reasons"], list) and x["reasons"] for x in q1 if x["score"] > 0)
     check("risk: every prioritized item carries its justifications", reasons_ok)
 
-    # 5. report export — board-readable
+    # v0.1.0 baseline — signing the RSA leaves with the lab root CA must not
+    # move any pre-existing asset's score (the risk engine itself is unchanged)
+    baseline = {
+        "certs/legacy_payment_rsa1024.pem": 132,
+        "certs/legacy_payment_rsa1024.key": 106,
+        "certs/portal_rsa2048.pem": 86,
+        "certs/portal_rsa2048.key": 81,
+        "certs/api_ecdsa_p256.pem": 56,
+        "certs/api_ecdsa_p256.key": 81,
+        "tokens/session_rs256.json": 86,
+        "tokens/legacy_hs256.json": 20,
+        "src/payments_service.py": 103,
+        "src/pqc_pilot.go": 0,
+    }
+    drift = []
+    for x in q1:
+        rel_loc = str(x["asset"].get("location")).replace(FIXTURES + os.sep, "")
+        if rel_loc in baseline and x["score"] != baseline[rel_loc]:
+            drift.append((rel_loc, baseline[rel_loc], x["score"]))
+    gateway_scores = sorted(x["score"] for x in q1
+                            if str(x["asset"].get("location")).endswith("legacy_gateway.js"))
+    check("risk: pre-existing asset scores unchanged from v0.1.0 (incl. gateway rsa/sha1)",
+          not drift and gateway_scores == [86, 96], drift or gateway_scores)
+
+    # 5. dependency graph — Chantier 30 criterion #2
+    graph = dependency.build_graph(dict(assets=assets), register)
+    graph["chains"] = dependency.analyze_chains(graph, q1)
+    contract_errors = dependency.validate_graph(graph)
+    check("graph: builds and validates against the contract "
+          "(schema, unique ids, edges reference existing nodes)",
+          graph["schema"] == "harch-crypto-dependency-graph/1.0" and not contract_errors,
+          contract_errors)
+
+    edges = graph["edges"]
+    by_type = {}
+    for e in edges:
+        by_type.setdefault(e["type"], []).append(e)
+
+    ca_id = "asset:" + os.path.join(FIXTURES, "certs", "ca_root_rsa3072.pem")
+    portal_id = "asset:" + os.path.join(FIXTURES, "certs", "portal_rsa2048.pem")
+    portal_key_id = "asset:" + os.path.join(FIXTURES, "certs", "portal_rsa2048.key")
+    leaf_id = "asset:" + os.path.join(FIXTURES, "certs", "legacy_payment_rsa1024.pem")
+
+    issued_ok = (any(e["from"] == portal_id and e["to"] == ca_id
+                     for e in by_type.get("issued_by", []))
+                 and any(e["from"] == leaf_id and e["to"] == ca_id
+                         for e in by_type.get("issued_by", [])))
+    check("graph: issued_by edges — RSA leaves -> lab root CA (issuer DN match)",
+          issued_ok, by_type.get("issued_by"))
+
+    key_match = by_type.get("key_match", [])
+    check("graph: key_match edge — portal certificate -> portal private key (SPKI)",
+          any(e["from"] == portal_id and e["to"] == portal_key_id
+              and e["evidence"].startswith("spki-sha256:") for e in key_match),
+          key_match)
+
+    tls_id = "asset:127.0.0.1:%d" % port if tls_ok else None
+    serves = by_type.get("serves", [])
+    check("graph: serves edge — ephemeral TLS endpoint -> certificate it presents",
+          tls_id is not None and any(e["from"] == tls_id and e["to"] == portal_id
+                                     for e in serves), serves)
+
+    systems = [n for n in graph["nodes"] if n["type"] == "system"]
+    protects = by_type.get("protects", [])
+    every_system_protects = all(any(e["from"] == s["id"] for e in protects)
+                                for s in systems)
+    check("graph: protects edges — every register system protects its asset(s)",
+          len(systems) == 9 and every_system_protects and len(protects) >= 9,
+          (len(systems), len(protects)))
+
+    asset_nodes = [n for n in graph["nodes"]
+                   if n["type"] not in ("system", "algorithm")]
+    uses = by_type.get("uses_algorithm", [])
+    uses_counts = {}
+    for e in uses:
+        uses_counts[e["from"]] = uses_counts.get(e["from"], 0) + 1
+    check("graph: uses_algorithm — each asset gets exactly one algorithm edge",
+          len(asset_nodes) == len(assets) and all(uses_counts.get(n["id"]) == 1
+                                                 for n in asset_nodes),
+          (len(asset_nodes), len(assets)))
+
+    graph2 = dependency.build_graph(dict(assets=assets), register)
+    graph2["chains"] = dependency.analyze_chains(graph2, q1)
+    g1 = dict(graph); g2 = dict(graph2)
+    g1.pop("generated_at"); g2.pop("generated_at")
+    check("graph: deterministic (two consecutive builds identical)", g1 == g2)
+
+    pairs = set((c["system"], c["path"][-1]) for c in graph["chains"])
+    expected_pairs = {
+        ("sys:legacy-cardholder-data-flows", "algo:rsa-1024"),
+        ("sys:legacy-cardholder-data-flows", "algo:rsa-3072"),
+        ("sys:customer-portal-sessions", "algo:rsa-2048"),
+        ("sys:customer-portal-sessions", "algo:rsa-3072"),
+        ("sys:internal-api-authentication", "algo:ec-256"),
+        ("sys:portal-session-tokens", "algo:rsa-null"),
+        ("sys:payment-service-key-material", "algo:rsa-null"),
+        ("sys:legacy-gateway-sessions", "algo:rsa-null"),
+        ("sys:lab-root-of-trust", "algo:rsa-3072"),
+    }
+    check("graph: chains — exactly the expected (system, quantum-vulnerable "
+          "algorithm) pairs; none for HMAC/ML-KEM systems",
+          pairs == expected_pairs, sorted(pairs ^ expected_pairs))
+
+    ca_result = next(x for x in q1
+                     if x["asset"].get("location") == os.path.join(FIXTURES, "certs", "ca_root_rsa3072.pem"))
+    chain_via_ca = next((c for c in graph["chains"]
+                         if c["system"] == "sys:customer-portal-sessions"
+                         and c["path"][-1] == "algo:rsa-3072"), None)
+    check("graph: chain traverses issued_by (system -> leaf -> CA -> RSA-3072), "
+          "score sourced from the risk results, deadline 2030",
+          chain_via_ca is not None
+          and chain_via_ca["path"] == ["sys:customer-portal-sessions", portal_id, ca_id, "algo:rsa-3072"]
+          and chain_via_ca["score"] == ca_result["score"]
+          and chain_via_ca["reasons"] == ca_result["reasons"]
+          and chain_via_ca["deadline"] == 2030
+          and chain_via_ca["paths_count"] == 2,
+          chain_via_ca)
+
+    # 6. report export — board-readable
     md = os.path.join(REPO, "qa", "lab_report.md")
     js = os.path.join(REPO, "qa", "lab_report.json")
-    report.export_markdown(dict(assets=assets), q1, md, meta=dict(scope="laboratory fixtures"))
-    report.export_json(dict(assets=assets), q1, js, meta=dict(scope="laboratory fixtures"))
+    report.export_markdown(dict(assets=assets), q1, md, meta=dict(scope="laboratory fixtures"),
+                            graph=graph, chains=graph["chains"])
+    report.export_json(dict(assets=assets), q1, js, meta=dict(scope="laboratory fixtures"),
+                        graph=graph, chains=graph["chains"])
     md_txt = open(md, encoding="utf-8").read()
     check("report: markdown exported with the 5 sections",
           all(s in md_txt for s in ("Executive summary", "Inventory", "Priority queue", "Dependencies", "roadmap")))
     check("report: defensive disclaimer present (separation charter)",
           "defensive" in md_txt and "no claim" in md_txt)
+    check("report: markdown gains the Dependency chains section (business-readable)",
+          "Dependency chains" in md_txt and "customer portal sessions" in md_txt
+          and "2030" in md_txt)
     json_doc = json.load(open(js))
     check("report: JSON exported and consistent with the inventory",
           len(json_doc["inventory"]["assets"]) == len(assets) and len(json_doc["priorities"]) == len(q1))
+    check("report: JSON gains the additive 'graph' and 'chains' keys",
+          "graph" in json_doc and set(json_doc["graph"]) == {"nodes", "edges"}
+          and json_doc["chains"] == graph["chains"]
+          and set(json_doc) == {"generated_at", "engine", "meta", "inventory",
+                                "priorities", "graph", "chains"})
 
-    # 6. CBOM export
+    # 7. CBOM export
     cbom = discovery.to_cbom(assets, meta=dict(scope="laboratory fixtures"))
     check("CBOM: structured export (schema + assets)", cbom["schema"].startswith("harch-cryptomap-cbom") and len(cbom["assets"]) == len(assets))
 

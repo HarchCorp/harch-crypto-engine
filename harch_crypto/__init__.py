@@ -12,5 +12,8 @@ from .discovery import (  # noqa: F401
 )
 from .risk import KB, NIST_DATES, classify, score, prioritize, summarize  # noqa: F401
 from .report import export_markdown, export_json  # noqa: F401
+from .dependency import (  # noqa: F401
+    build_graph, analyze_chains, validate_graph, file_spki_fingerprint,
+)
 
 __version__ = ENGINE_VERSION

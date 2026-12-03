@@ -5,6 +5,7 @@
 Commands:
   scan     inventory the cryptographic assets of an authorized scope
   tls      inventory a single live TLS endpoint
+  graph    build the system-level dependency graph (nodes/edges/chains)
   report   inventory + prioritize + export (markdown / json / cbom) in one pass
   version  print engine name and version
 
@@ -17,7 +18,8 @@ import sys
 from datetime import datetime, timezone
 
 from . import (ENGINE_NAME, ENGINE_VERSION, scan as _scan, collect_tls,
-               to_cbom, prioritize, summarize, export_markdown, export_json)
+               to_cbom, prioritize, summarize, export_markdown, export_json,
+               build_graph, analyze_chains)
 
 
 def _write(path, doc):
@@ -52,23 +54,79 @@ def cmd_tls(args):
     print("-> %s" % args.out)
 
 
+def _load_register(path):
+    if path and os.path.isfile(path):
+        with open(path, encoding="utf-8") as f:
+            return json.load(f)
+    return {}
+
+
+def _print_graph_summary(graph):
+    nodes = graph["nodes"]
+    edges = graph["edges"]
+    systems = algorithms = assets = 0
+    for n in nodes:
+        if n["type"] == "system":
+            systems += 1
+        elif n["type"] == "algorithm":
+            algorithms += 1
+        else:  # asset nodes carry the inventory 'kind' verbatim as their type
+            assets += 1
+    edge_types = {}
+    for e in edges:
+        edge_types[e["type"]] = edge_types.get(e["type"], 0) + 1
+    print("graph: nodes=%d (systems=%d, assets=%d, algorithms=%d)  edges=%d (%s)  chains=%d" % (
+        len(nodes), systems, assets, algorithms, len(edges),
+        ", ".join("%s=%d" % kv for kv in sorted(edge_types.items())),
+        len(graph.get("chains") or [])))
+
+
+def cmd_graph(args):
+    """Build the dependency graph from an inventory (or a fresh scan) + register."""
+    if args.scope:
+        assets = _scan(args.scope)
+        inventory = dict(generated_at=datetime.now(timezone.utc).isoformat(),
+                         engine="%s/%s" % (ENGINE_NAME, ENGINE_VERSION),
+                         assets=assets)
+    elif args.inventory and os.path.isfile(args.inventory):
+        with open(args.inventory, encoding="utf-8") as f:
+            inventory = json.load(f)
+        assets = inventory.get("assets") or []
+    else:
+        print("error: provide --inventory (a scan JSON) or --scope (authorized dirs)",
+              file=sys.stderr)
+        return 2
+    register = _load_register(args.register)
+    queue = prioritize(assets, register)  # existing risk results, never rescored
+    graph = build_graph(inventory, register)
+    graph["chains"] = analyze_chains(graph, queue)
+    _write(args.out, graph)
+    _print_graph_summary(graph)
+    for c in (graph["chains"] or [])[:5]:
+        print("  %3d  %-34s %s" % (c["score"], c["system"], " -> ".join(c["path"])))
+    print("-> %s" % args.out)
+
+
 def cmd_report(args):
     assets = _scan(args.scope)
-    register = {}
-    if args.register and os.path.isfile(args.register):
-        register = json.load(open(args.register, encoding="utf-8"))
+    register = _load_register(args.register)
     queue = prioritize(assets, register)
+    graph = build_graph(dict(assets=assets), register)
+    graph["chains"] = analyze_chains(graph, queue)
     export_json(dict(assets=assets), queue, args.json,
-                meta=dict(scope=" ".join(args.scope), register=args.register))
+                meta=dict(scope=" ".join(args.scope), register=args.register),
+                graph=graph, chains=graph["chains"])
     if args.markdown:
         export_markdown(dict(assets=assets), queue, args.markdown,
-                        meta=dict(scope=" ".join(args.scope)))
+                        meta=dict(scope=" ".join(args.scope)),
+                        graph=graph, chains=graph["chains"])
     if args.cbom:
         _write(args.cbom, to_cbom(assets, meta=dict(scope=" ".join(args.scope))))
     summary = summarize(queue)
     print("assets=%d  quantum-vulnerable=%d  weak-keys=%d  already-pqc=%d" % (
         summary["total"], summary["quantum_vulnerable"],
         summary["weak_keys"], summary["already_pqc"]))
+    _print_graph_summary(graph)
     print("top of the queue:")
     for x in queue[:5]:
         print("  %3d  %-28s %s" % (x["score"], x["asset"].get("algorithm") or "?",
@@ -95,6 +153,18 @@ def main(argv=None):
     tl.add_argument("--port", type=int, default=443)
     tl.add_argument("--out", default="cryptomap_inventory.json")
     tl.set_defaults(fn=cmd_tls)
+
+    gr = sub.add_parser(
+        "graph", help="build the system-level dependency graph "
+        "(business systems -> assets -> algorithms, with deprecation-impact chains)")
+    gr.add_argument("--inventory", default=None,
+                    help="a scan output JSON (or use --scope to scan now)")
+    gr.add_argument("--scope", nargs="+", default=None,
+                    help="authorized files/dirs to scan instead of --inventory")
+    gr.add_argument("--register", default=None,
+                    help="assets_register.json — validated context (protects / sensitivity / horizon / complexity)")
+    gr.add_argument("--out", default="cryptomap_graph.json")
+    gr.set_defaults(fn=cmd_graph)
 
     rp = sub.add_parser("report", help="scan + prioritize + export reports in one pass")
     rp.add_argument("--scope", nargs="+", required=True, help="authorized files/dirs (read-only)")

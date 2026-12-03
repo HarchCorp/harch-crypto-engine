@@ -36,9 +36,17 @@ Part of the ecosystem:
    algorithms deprecated after 2030, disallowed after 2035), key strength, data
    sensitivity, confidentiality horizon (harvest-now-decrypt-later), and
    replacement complexity. Same input, same output — reproducible by design.
-3. **Reporting** (`harch_crypto/report.py`) — a board-readable Markdown report
+3. **Dependency graph** (`harch_crypto/dependency.py`) — the system-level map:
+   business systems → assets → algorithms, linked only by evidence-derived
+   edges (asset register, SPKI key matches, issuer chains, TLS serving,
+   algorithm usage). Computes deprecation-impact chains — "when RSA is
+   deprecated after 2030, which business systems are exposed, through which
+   paths" — with scores and deadlines taken verbatim from the existing risk
+   results. Deterministic (schema `harch-crypto-dependency-graph/1.0`).
+4. **Reporting** (`harch_crypto/report.py`) — a board-readable Markdown report
    and a machine-readable JSON (inventory, exposure summary, priority queue,
-   dependencies, sequenced roadmap), plus a CBOM-flavoured export (`to_cbom`).
+   dependencies, dependency chains, sequenced roadmap), plus a CBOM-flavoured
+   export (`to_cbom`).
 
 ## Install and run
 
@@ -52,7 +60,11 @@ harch-crypto scan --scope /path/to/authorized/dir --out inventory.json --cbom cb
 # one TLS endpoint you are authorized to assess
 harch-crypto tls --host host.example.com --port 443 --out tls.json
 
-# full pass: inventory + prioritize + export, with the validated asset register
+# system-level dependency graph: business systems -> assets -> algorithms,
+# with deprecation-impact chains (from a scan output, or --scope to scan now)
+harch-crypto graph --inventory inventory.json --register assets_register.json --out graph.json
+
+# full pass: inventory + prioritize + dependency graph + export, with the validated asset register
 harch-crypto report --scope /path/to/authorized/dir \
     --register assets_register.json \
     --json report.json --markdown report.md --cbom cbom.json
@@ -64,15 +76,16 @@ binary (`ssh-keyscan` optional).
 ## Tests
 
 ```bash
-python3 lab/selftest.py                  # full lab pipeline: fixtures -> scan -> live TLS -> risk -> reports (18 checks)
-python3 -m unittest discover -s tests    # unit tests
+python3 lab/selftest.py                  # full lab pipeline: fixtures -> scan -> live TLS -> risk -> graph -> reports (31 checks)
+python3 -m unittest discover -s tests    # unit tests (engine + dependency graph)
 ```
 
-The selftest generates its own fixtures (certificates RSA-1024/RSA-2048/ECDSA
-P-256, JWTs, JWK, source files, asset register), scans them **and** a live
-ephemeral TLS server on localhost, prioritizes, exports the reports, and
-asserts the expected results. Nothing generated is committed (`lab/out/` is
-gitignored); the last run's evidence is kept in `qa/`.
+The selftest generates its own fixtures (a lab root CA RSA-3072 signing the
+leaf certificates RSA-1024/RSA-2048, ECDSA P-256, JWTs, JWK, source files,
+asset register), scans them **and** a live ephemeral TLS server on localhost,
+prioritizes, builds the dependency graph, exports the reports, and asserts the
+expected results. Nothing generated is committed (`lab/out/` is gitignored);
+the last run's evidence is kept in `qa/`.
 
 ## Methodology — summarized
 
@@ -107,16 +120,22 @@ Full methodology, ADRs and deployment runbooks: `HarchCorp/harch-crypto-docs`.
 
 | # | Criterion | State |
 |---|---|---|
-| 1 | Functioning inventory engine on lab infrastructure | done in lab (this repo, selftest 18/18) |
-| 2 | Cryptographic dependency map | CBOM-flavoured export + asset register (partial — system-level graph is next) |
+| 1 | Functioning inventory engine on lab infrastructure | done in lab (this repo, selftest 31/31) |
+| 2 | Cryptographic dependency map | done — system-level dependency graph (v0.2.0): business systems → assets → algorithms with evidence-derived edges and deprecation-impact chains |
 | 3 | Documented, reproducible risk engine | done (fixed weights, pure function, unit + determinism tests) |
 | 4 | NIST-aligned methodology | documented (IR 8547, FIPS 203/204/205) |
-| 5 | Prototype tested on lab infrastructure | selftest 18/18 + unit suite, CI on every push |
+| 5 | Prototype tested on lab infrastructure | selftest 31/31 + unit suite, CI on every push |
 | 6 | Exportable report for a security officer | done (Markdown + JSON + CBOM) |
 | 7 | Clearly-scoped, feasible commercial offer | scoped pilot on `harchsecurity.tech` (services / pqc-readiness) |
 
 ## Changelog
 
+- **0.2.0 (2026-12-03)** — system-level dependency graph (criterion #2):
+  new `harch_crypto/dependency.py` (nodes, five evidence-derived edge types,
+  deprecation-impact chains), `graph` CLI subcommand, graph+chains keys in the
+  report, graph evidence fields in the collectors, lab root CA fixture,
+  selftest 18→31 checks, 14 new unit tests. Risk engine and all pre-existing
+  scores unchanged.
 - **0.1.0 (2026-12-03)** — first packaged release. Extracted from
   `HarchCorp/harch-security` (`cryptomap/` prototype v0, Chantier 30) into a
   dedicated repository with packaging, CLI, unit tests, lab selftest and CI.
