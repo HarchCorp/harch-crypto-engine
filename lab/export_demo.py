@@ -69,6 +69,10 @@ def main():
     with open(os.path.join(OUT, "register.json"), "w", encoding="utf-8") as f:
         json.dump(register, f, indent=1, ensure_ascii=False)
 
+    report.export_markdown(dict(assets=assets), queue,
+                           os.path.join(OUT, "report.md"),
+                           meta=dict(scope="lab:// (portable demo dataset)"))
+
     print("demo dataset exported to", OUT)
     print("assets=%d  quantum-vulnerable=%d  weak-keys=%d  already-pqc=%d" % (
         summary["total"], summary["quantum_vulnerable"],

@@ -8,7 +8,8 @@ on:
 jobs:
   tests:
     name: unit + lab selftest (Python ${{ matrix.python }})
-    runs-on: ubuntu-latest
+    # ubuntu-24.04: still ships setup-python 3.9 (26.04 does not)
+    runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
       matrix:
