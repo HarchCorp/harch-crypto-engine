@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  tests:
+    name: unit + lab selftest (Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.10", "3.11", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Install engine
+        run: pip install .
+      - name: Unit tests
+        run: python3 -m unittest discover -s tests -v
+      - name: Lab selftest (fixtures -> scan -> live TLS -> risk -> reports)
+        run: python3 lab/selftest.py
+      - name: CLI smoke
+        run: |
+          harch-crypto version
+          harch-crypto scan --scope lab/ --out /tmp/inv.json && test -s /tmp/inv.json

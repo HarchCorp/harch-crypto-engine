@@ -1,0 +1,312 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""Harch CryptoMap engine — cryptographic asset discovery (v0.1).
+
+Inventories WHERE an estate depends on cryptographic mechanisms. This is a
+DEFENSIVE discovery tool: it records what is deployed, classifies published
+properties of algorithms, and never attempts to break, stress or weaken any
+mechanism (see the separation charter in README.md).
+
+Collectors (all read-only, all against explicitly authorized scopes):
+  - certfile : X.509 certificates and keys on disk (openssl CLI, no deps)
+  - tls      : live TLS endpoints (stdlib ssl)
+  - ssh      : SSH host keys (ssh-keyscan, optional — skipped if absent)
+  - jose     : JWT / JWK / JOSE artefacts in files
+  - source   : cryptographic references in source code
+
+Output: a normalized inventory (list of assets) + a CBOM-flavoured JSON.
+
+Usage:
+    harch-crypto scan --scope /authorized/dir --out inv.json --cbom cbom.json
+    harch-crypto tls --host host.example.com --port 443 --out tls.json
+
+Chantier 30 success criterion #1 (inventory engine on lab infrastructure).
+"""
+import argparse
+import base64
+import json
+import os
+import re
+import socket
+import ssl
+import subprocess
+import sys
+from datetime import datetime, timezone
+
+ENGINE_NAME = "harch-crypto-engine"
+ENGINE_VERSION = "0.1.0"
+
+# ---------------------------------------------------------------------------
+# helpers
+# ---------------------------------------------------------------------------
+
+def _openssl(args, data=None):
+    """Run an openssl subcommand; return stdout or None on failure."""
+    try:
+        p = subprocess.run(["openssl"] + args, input=data, capture_output=True, timeout=20)
+        if p.returncode != 0:
+            return None
+        return p.stdout.decode("utf-8", "replace")
+    except Exception:
+        return None
+
+
+def _pem_files(paths):
+    for p in paths:
+        if os.path.isfile(p) and p.lower().endswith((".pem", ".crt", ".cer", ".key", ".pub")):
+            yield p
+        elif os.path.isdir(p):
+            for root, _dirs, files in os.walk(p):
+                for f in files:
+                    if f.lower().endswith((".pem", ".crt", ".cer", ".key", ".pub")):
+                        yield os.path.join(root, f)
+
+
+def _files(paths, exts):
+    for p in paths:
+        if os.path.isfile(p):
+            yield p
+        elif os.path.isdir(p):
+            for root, _dirs, files in os.walk(p):
+                for f in files:
+                    if f.lower().endswith(exts):
+                        yield os.path.join(root, f)
+
+
+def _norm_pubkey(text):
+    """Extract (algorithm, bits) from `openssl x509 -text` output."""
+    m = re.search(r"Public Key Algorithm:\s*(\S+)", text)
+    algo = m.group(1) if m else "unknown"
+    bits = None
+    m = re.search(r"Public-Key:\s*\((\d+) bit\)", text)
+    if m:
+        bits = int(m.group(1))
+    return algo, bits
+
+
+def _norm_sig(text):
+    m = re.search(r"Signature Algorithm:\s*(\S+)", text)
+    return m.group(1) if m else "unknown"
+
+
+def _not_after_epoch(text):
+    m = re.search(r"Not After\s*:\s*(.+)", text)
+    if not m:
+        return None
+    for fmt in ("%b %d %H:%M:%S %Y GMT", "%b  %d %H:%M:%S %Y GMT"):
+        try:
+            return datetime.strptime(m.group(1).strip(), fmt).replace(tzinfo=timezone.utc).isoformat()
+        except ValueError:
+            continue
+    return None
+
+
+# ---------------------------------------------------------------------------
+# collector: certificates & keys on disk
+# ---------------------------------------------------------------------------
+
+def collect_certfiles(paths):
+    assets = []
+    for f in _pem_files(paths):
+        try:
+            raw = open(f, "rb").read()
+        except Exception:
+            continue
+        # --- X.509 certificate?
+        text = _openssl(["x509", "-noout", "-text"], raw)
+        if text:
+            algo, bits = _norm_pubkey(text)
+            subject = _openssl(["x509", "-noout", "-subject"], raw) or ""
+            assets.append(dict(
+                kind="certificate", location=f, algorithm=algo, key_size=bits,
+                signature=_norm_sig(text), expires=_not_after_epoch(text),
+                subject=subject.strip().replace("subject=", ""),
+                source="certfile"))
+            continue
+        # --- RSA private key?
+        text = _openssl(["rsa", "-noout", "-text"], raw)
+        if text:
+            m = re.search(r"Private-Key:\s*\((\d+) bit", text)
+            assets.append(dict(
+                kind="private-key", location=f, algorithm="rsa",
+                key_size=int(m.group(1)) if m else None,
+                source="certfile"))
+            continue
+        # --- EC private key?
+        text = _openssl(["ec", "-noout", "-text"], raw)
+        if text:
+            m = re.search(r"Private-Key:\s*\((\d+) bit", text)
+            curve = re.search(r"ASN1 OID:\s*(\S+)", text)
+            assets.append(dict(
+                kind="private-key", location=f, algorithm="ec",
+                key_size=int(m.group(1)) if m else None,
+                curve=curve.group(1) if curve else None,
+                source="certfile"))
+    return assets
+
+
+# ---------------------------------------------------------------------------
+# collector: live TLS endpoint
+# ---------------------------------------------------------------------------
+
+def collect_tls(host, port, timeout=8):
+    assets = []
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE  # inventory: we record what is deployed
+    try:
+        with socket.create_connection((host, port), timeout=timeout) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as tls:
+                der = tls.getpeercert(binary_form=True)
+                suite = tls.cipher()
+                version = tls.version()
+        if not der:
+            return assets
+        pem = ssl.DER_cert_to_PEM_cert(der)
+        text = _openssl(["x509", "-noout", "-text"], pem.encode())
+        algo, bits = _norm_pubkey(text or "")
+        assets.append(dict(
+            kind="tls-endpoint", location="%s:%s" % (host, port), algorithm=algo,
+            key_size=bits, signature=_norm_sig(text or ""), protocol=version,
+            cipher=suite[0] if suite else None,
+            expires=_not_after_epoch(text or ""), source="tls"))
+    except Exception as e:
+        assets.append(dict(kind="tls-endpoint", location="%s:%s" % (host, port),
+                           algorithm=None, error=str(e)[:120], source="tls"))
+    return assets
+
+
+# ---------------------------------------------------------------------------
+# collector: SSH host keys (optional — ssh-keyscan may be absent)
+# ---------------------------------------------------------------------------
+
+def collect_ssh(host, port=22):
+    assets = []
+    try:
+        p = subprocess.run(["ssh-keyscan", "-T", "5", "-p", str(port), host],
+                           capture_output=True, timeout=15)
+        for line in (p.stdout or b"").decode("utf-8", "replace").splitlines():
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split()
+            if len(parts) >= 3:
+                ktype = parts[1]
+                bits = None
+                m = re.match(r"(ssh-rsa|ssh-dss)\s+(\d+)", line)
+                if m:
+                    bits = int(m.group(2))
+                assets.append(dict(kind="ssh-host-key", location="%s:%s" % (host, port),
+                                   algorithm=ktype, key_size=bits, source="ssh"))
+    except FileNotFoundError:
+        assets.append(dict(kind="ssh-host-key", location="%s:%s" % (host, port),
+                           algorithm=None, error="ssh-keyscan not available", source="ssh"))
+    except Exception as e:
+        assets.append(dict(kind="ssh-host-key", location="%s:%s" % (host, port),
+                           algorithm=None, error=str(e)[:120], source="ssh"))
+    return assets
+
+
+# ---------------------------------------------------------------------------
+# collector: JOSE artefacts (JWT, JWK) inside files
+# ---------------------------------------------------------------------------
+
+JWT_RE = re.compile(r"eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*")
+JWK_RE = re.compile(r"\{\s*\"kty\"\s*:\s*\"(\w+)\"[^}]*\"(?:crv|alg)\"\s*:\s*\"(\S+)\"")
+
+def _b64url_json(seg):
+    seg += "=" * (-len(seg) % 4)
+    try:
+        return json.loads(base64.urlsafe_b64decode(seg))
+    except Exception:
+        return None
+
+def collect_jose(paths):
+    assets = []
+    for f in _files(paths, (".json", ".js", ".py", ".txt", ".yaml", ".yml", ".ts", ".conf")):
+        try:
+            content = open(f, encoding="utf-8", errors="replace").read()
+        except Exception:
+            continue
+        for m in JWT_RE.finditer(content):
+            hdr = _b64url_json(m.group(0).split(".")[0])
+            if hdr:
+                assets.append(dict(kind="jwt", location=f, algorithm=hdr.get("alg"),
+                                   key_id=hdr.get("kid"), source="jose"))
+        for m in JWK_RE.finditer(content):
+            assets.append(dict(kind="jwk", location=f, algorithm=m.group(2),
+                               key_type=m.group(1), source="jose"))
+    return assets
+
+
+# ---------------------------------------------------------------------------
+# collector: cryptographic references in source code
+# ---------------------------------------------------------------------------
+
+SOURCE_PATTERNS = [
+    ("rsa", "python", re.compile(r"RSA\.generate|generate_private_key\(rsa", re.I)),
+    ("ec", "python", re.compile(r"generate_private_key\(ec\.|SECP256R1", re.I)),
+    ("ed25519", "python", re.compile(r"Ed25519", re.I)),
+    ("rsa", "javascript", re.compile(r"generateKeyPairSync\(\s*['\"]rsa|createSign\(['\"]RSA", re.I)),
+    ("ec", "javascript", re.compile(r"generateKeyPairSync\(\s*['\"]ec|['\"]ecdsa", re.I)),
+    ("ed25519", "javascript", re.compile(r"generateKeyPairSync\(\s*['\"]ed25519", re.I)),
+    ("rsa", "java", re.compile(r"KeyPairGenerator\.getInstance\(\s*\"RSA", re.I)),
+    ("ec", "java", re.compile(r"KeyPairGenerator\.getInstance\(\s*\"EC", re.I)),
+    ("sha1", "any", re.compile(r"\bSHA-?1\b|createHash\(\s*['\"]sha1", re.I)),
+    ("sha2", "any", re.compile(r"\bSHA-?(?:256|384|512)\b|createHash\(\s*['\"]sha256", re.I)),
+    ("3des", "any", re.compile(r"\b3DES\b|DES-EDE3", re.I)),
+    ("aes", "any", re.compile(r"\bAES[-_]?(?:128|256)?\b|createCipheriv\(\s*['\"]aes", re.I)),
+    ("ml-kem", "any", re.compile(r"ML-KEM|mlkem|Kyber", re.I)),
+    ("ml-dsa", "any", re.compile(r"ML-DSA|mldsa|Dilithium", re.I)),
+]
+
+def collect_source(paths):
+    assets = []
+    for f in _files(paths, (".py", ".js", ".ts", ".java", ".go", ".rb", ".php", ".cs")):
+        try:
+            content = open(f, encoding="utf-8", errors="replace").read()
+        except Exception:
+            continue
+        for algo, lang, rx in SOURCE_PATTERNS:
+            n = len(rx.findall(content))
+            if n:
+                assets.append(dict(kind="source-reference", location=f, algorithm=algo,
+                                   language=lang, occurrences=n, source="source"))
+    return assets
+
+
+# ---------------------------------------------------------------------------
+# CBOM-flavoured export (Cryptographic Bill of Materials)
+# ---------------------------------------------------------------------------
+
+def to_cbom(assets, meta=None):
+    return {
+        "schema": "harch-cryptomap-cbom/0",
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "generator": "%s %s (defensive discovery)" % (ENGINE_NAME, ENGINE_VERSION),
+        "meta": meta or {},
+        "assets": [
+            {
+                "algorithm": a.get("algorithm"),
+                "keySize": a.get("key_size"),
+                "kind": a.get("kind"),
+                "location": a.get("location"),
+                "protocol": a.get("protocol"),
+                "signature": a.get("signature"),
+                "expires": a.get("expires"),
+            } for a in assets
+        ],
+    }
+
+
+def scan(scope_paths, tls_targets=(), ssh_targets=()):
+    """Run every file-based collector over the authorized scope paths."""
+    assets = []
+    assets += collect_certfiles(scope_paths)
+    assets += collect_jose(scope_paths)
+    assets += collect_source(scope_paths)
+    for host, port in tls_targets:
+        assets += collect_tls(host, port)
+    for host, port in ssh_targets:
+        assets += collect_ssh(host, port)
+    return assets

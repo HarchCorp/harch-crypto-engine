@@ -1,0 +1,97 @@
+{
+ "passed": 18,
+ "total": 18,
+ "results": [
+  {
+   "name": "fixtures generated (certs, JOSE, sources, register)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "inventory: RSA-1024 certificate detected",
+   "ok": true,
+   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem', 'algorithm': 'rsaEncryption', 'k"
+  },
+  {
+   "name": "inventory: RSA-2048 certificate detected",
+   "ok": true,
+   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem', 'algorithm': 'rsaEncryption', 'key_size'"
+  },
+  {
+   "name": "inventory: ECDSA P-256 certificate detected",
+   "ok": true,
+   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem', 'algorithm': 'id-ecPublicKey', 'key_size"
+  },
+  {
+   "name": "inventory: private keys detected",
+   "ok": true,
+   "detail": "3"
+  },
+  {
+   "name": "inventory: JWT RS256 detected",
+   "ok": true,
+   "detail": "[{'kind': 'jwt', 'location': '/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/legacy_hs256.json', 'algorithm': 'HS256', 'key_id': None, 'source':"
+  },
+  {
+   "name": "inventory: JWT HS256 detected",
+   "ok": true,
+   "detail": "[{'kind': 'jwt', 'location': '/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/legacy_hs256.json', 'algorithm': 'HS256', 'key_id': None, 'source':"
+  },
+  {
+   "name": "inventory: EC JWK detected",
+   "ok": true,
+   "detail": "[{'kind': 'jwk', 'location': '/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/keys_jwk.json', 'algorithm': 'ES256', 'key_type': 'EC', 'source': '"
+  },
+  {
+   "name": "inventory: source references (rsa, sha1, ml-kem)",
+   "ok": true,
+   "detail": "['ml-kem', 'rsa', 'sha1']"
+  },
+  {
+   "name": "inventory: live TLS endpoint (cert + protocol + cipher)",
+   "ok": true,
+   "detail": "{'kind': 'tls-endpoint', 'location': '127.0.0.1:36067', 'algorithm': 'rsaEncryption', 'key_size': 2048, 'signature': 'sha256WithRSAEncryption', 'protocol': 'TLS"
+  },
+  {
+   "name": "risk: reproducible (two identical passes)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "risk: the legacy gateway (RSA-1024/SHA-1, high sensitivity) ranks first",
+   "ok": true,
+   "detail": "[('/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem', 132), ('/home/z/my-project/harch-crypto-engine/lab/out/fixtures/ce"
+  },
+  {
+   "name": "risk: the ML-KEM pilot is ranked with no migration pressure",
+   "ok": true,
+   "detail": "[('/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/pqc_pilot.go', 0)]"
+  },
+  {
+   "name": "risk: every prioritized item carries its justifications",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "report: markdown exported with the 5 sections",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "report: defensive disclaimer present (separation charter)",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "report: JSON exported and consistent with the inventory",
+   "ok": true,
+   "detail": ""
+  },
+  {
+   "name": "CBOM: structured export (schema + assets)",
+   "ok": true,
+   "detail": ""
+  }
+ ],
+ "summary": "Harch CryptoMap engine v0.1.0 — selftest on laboratory fixtures only"
+}

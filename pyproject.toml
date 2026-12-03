@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "harch-crypto-engine"
+version = "0.1.0"
+description = "Harch CryptoMap engine — defensive cryptographic asset discovery and post-quantum risk prioritization (NIST IR 8547 aligned)"
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "Proprietary (C) HarchCorp" }
+authors = [{ name = "HarchCorp", email = "amineharchelkorane5@gmail.com" }]
+keywords = ["cryptography", "post-quantum", "pqc", "inventory", "cbom", "nist-8547", "discovery"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Information Technology",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Security",
+]
+
+[project.scripts]
+harch-crypto = "harch_crypto.cli:main"
+
+[tool.setuptools.packages.find]
+include = ["harch_crypto*"]

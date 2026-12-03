@@ -1,0 +1,12 @@
+# generated lab artifacts — nothing generated is committed
+lab/out/
+# python
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+.venv/
+# scratch outputs in repo root
+cryptomap_inventory.json
+cryptomap_report.json
