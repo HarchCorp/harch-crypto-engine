@@ -151,10 +151,16 @@ def norm_dn(text):
     """Normalize an openssl DN line ('subject=...' / 'issuer=...') across
     openssl builds: strip the leading label, then canonicalize separator
     spacing. OpenSSL 3.0.x prints 'CN = x, O = y' (padded); 3.4+ prints the
-    compact 'CN=x, O=y'. The same DN must compare equal in both — the lab
-    selftest's CA check and the issued_by edge matching depend on it."""
+    compact 'CN=x, O=y'; 1.1.x/LibreSSL 'compat' output is slash-separated
+    ('/CN=x/O=y', escaped '/' in values as '\\/'). The same DN must compare
+    equal in ALL builds — the lab selftest's CA check and the issued_by edge
+    matching depend on it."""
     dn = (text or "").strip()
     dn = re.sub(r"^(subject|issuer)\s*=\s*", "", dn, count=1, flags=re.IGNORECASE)
+    if dn.startswith("/"):
+        # compat style: unescaped '/' separates the RDNs ('/CN=ca/O=org')
+        dn = dn.lstrip("/")
+        dn = re.sub(r"(?<!\\)/", ", ", dn)
     dn = re.sub(r"\s*=\s*", "=", dn)
     dn = re.sub(r"\s*,\s*", ", ", dn)
     return dn
@@ -205,9 +211,13 @@ def collect_certfiles(paths):
                 spki_sha256=spki_sha256_from_private_pem(raw),
                 source="certfile"))
             continue
-        # --- EC private key?
+        # --- EC private key? 'openssl ec' accepts ANY key type since
+        # openssl 3.x (it prints Ed25519/X25519/DSA keys too), so accept the
+        # result as EC only with real EC evidence: a curve OID/NIST curve.
+        # Anything else falls through to the typed probes below — an
+        # Ed25519 key previously landed here mislabelled as 'ec'.
         text = _openssl(["ec", "-noout", "-text"], raw)
-        if text:
+        if text and ("ASN1 OID:" in text or "NIST CURVE:" in text):
             m = re.search(r"Private-Key:\s*\((\d+) bit", text)
             curve = re.search(r"ASN1 OID:\s*(\S+)", text)
             assets.append(dict(
@@ -216,6 +226,29 @@ def collect_certfiles(paths):
                 curve=curve.group(1) if curve else None,
                 spki_sha256=spki_sha256_from_private_pem(raw),
                 source="certfile"))
+            continue
+        # --- DSA private key? (quantum-vulnerable, min 2048 — see risk.KB)
+        text = _openssl(["dsa", "-noout", "-text"], raw)
+        if text:
+            m = re.search(r"Private-Key:\s*\((\d+) bit", text)
+            assets.append(dict(
+                kind="private-key", location=f, algorithm="dsa",
+                key_size=int(m.group(1)) if m else None,
+                spki_sha256=spki_sha256_from_private_pem(raw),
+                source="certfile"))
+            continue
+        # --- other named private keys (Ed25519, X25519, ...): generic pkey
+        #     parse; the typed header ('ED25519 Private-Key:') carries the
+        #     algorithm, whatever key-size line it may or may not print.
+        text = _openssl(["pkey", "-noout", "-text"], raw)
+        if text:
+            m = re.match(r"\s*([A-Za-z0-9]+) Private-Key:", text)
+            if m:
+                assets.append(dict(
+                    kind="private-key", location=f,
+                    algorithm=m.group(1).lower(), key_size=None,
+                    spki_sha256=spki_sha256_from_private_pem(raw),
+                    source="certfile"))
     return assets
 
 
@@ -287,7 +320,7 @@ def collect_ssh(host, port=22):
 # ---------------------------------------------------------------------------
 
 JWT_RE = re.compile(r"eyJ[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]{4,}\.[A-Za-z0-9_-]*")
-JWK_RE = re.compile(r"\{\s*\"kty\"\s*:\s*\"(\w+)\"[^}]*\"(?:crv|alg)\"\s*:\s*\"(\S+)\"")
+JWK_RE = re.compile(r"\{\s*\"kty\"\s*:\s*\"(\w+)\"[^}]*\"(?:crv|alg)\"\s*:\s*\"([^\"\s]+)\"")
 
 def _b64url_json(seg):
     seg += "=" * (-len(seg) % 4)
@@ -328,6 +361,7 @@ SOURCE_PATTERNS = [
     ("rsa", "java", re.compile(r"KeyPairGenerator\.getInstance\(\s*\"RSA", re.I)),
     ("ec", "java", re.compile(r"KeyPairGenerator\.getInstance\(\s*\"EC", re.I)),
     ("sha1", "any", re.compile(r"\bSHA-?1\b|createHash\(\s*['\"]sha1", re.I)),
+    ("md5", "any", re.compile(r"\bMD5\b|createHash\(\s*['\"]md5", re.I)),
     ("sha2", "any", re.compile(r"\bSHA-?(?:256|384|512)\b|createHash\(\s*['\"]sha256", re.I)),
     ("3des", "any", re.compile(r"\b3DES\b|DES-EDE3", re.I)),
     ("aes", "any", re.compile(r"\bAES[-_]?(?:128|256)?\b|createCipheriv\(\s*['\"]aes", re.I)),

@@ -53,6 +53,38 @@ class TestScore(unittest.TestCase):
         self.assertEqual(r["score"], 0)
         self.assertIn("post-quantum standard", r["reasons"][0])
 
+    def test_sha1_signed_certificate_gets_wsha1(self):
+        """A certificate SIGNED with sha1WithRSAEncryption carries SHA-1 in
+        its signature path — W_SHA1 applies even though classify() maps the
+        asset to the (quantum-scored) rsa family (regression: 0.2.0 and
+        earlier silently skipped it)."""
+        r = risk.score(dict(algorithm="rsaEncryption", key_size=2048,
+                            signature="sha1WithRSAEncryption"),
+                       dict(sensitivity=3, horizon=2032, complexity=2))
+        base = (risk.W_QUANTUM + risk.W_SENSITIVITY * 3 + risk.W_HNDL
+                + risk.W_HNDL_2035 + risk.W_COMPLEXITY * 2)
+        self.assertEqual(r["score"], base + risk.W_SHA1)
+        self.assertTrue(any("SHA-1 in the signature path" in x for x in r["reasons"]))
+
+    def test_md5_signed_certificate_gets_wbroken(self):
+        """MD5 signatures are classically broken (chosen-prefix collisions,
+        2008 rogue-CA demonstration) — W_BROKEN even on an RSA cert."""
+        r = risk.score(dict(algorithm="rsaEncryption", key_size=2048,
+                            signature="md5WithRSAEncryption"),
+                       dict(sensitivity=3, horizon=2032, complexity=2))
+        self.assertTrue(any("MD5 in the signature path" in x for x in r["reasons"]))
+        base = (risk.W_QUANTUM + risk.W_SENSITIVITY * 3 + risk.W_HNDL
+                + risk.W_HNDL_2035 + risk.W_COMPLEXITY * 2)
+        self.assertEqual(r["score"], base + risk.W_BROKEN)
+
+    def test_md5_reference_is_broken_family(self):
+        """A bare MD5 reference classifies as the broken md5 family — one
+        W_BROKEN (the signature-path MD5 check must not double-count it)."""
+        r = risk.score(dict(algorithm="md5"), dict(sensitivity=3, horizon=2032, complexity=2))
+        self.assertEqual(r["score"], risk.W_BROKEN + risk.W_SENSITIVITY * 3
+                         + risk.W_HNDL + risk.W_HNDL_2035 + risk.W_COMPLEXITY * 2)
+        self.assertEqual(r["deadline"], risk.NIST_DATES["broken"])
+
     def test_unknown_scores_zero_with_reason(self):
         r = risk.score(dict(algorithm="mystery-alg"), {})
         self.assertEqual(r["score"], 0)
@@ -81,6 +113,27 @@ class TestScore(unittest.TestCase):
         low = risk.score(a, dict(sensitivity=1, horizon=2026, complexity=1))["score"]
         high = risk.score(a, dict(sensitivity=5, horizon=2036, complexity=3))["score"]
         self.assertGreater(high, low)
+
+    def test_horizon_exceeding_the_deadline_is_flagged(self):
+        """Covers the 'confidentiality horizon exceeds the disallowance
+        date' branch: horizon 2040 > deadline 2030 -> extra W_HNDL_2035."""
+        low = risk.score(dict(algorithm="rsa", key_size=2048),
+                         dict(sensitivity=3, horizon=2030, complexity=2))
+        high = risk.score(dict(algorithm="rsa", key_size=2048),
+                           dict(sensitivity=3, horizon=2040, complexity=2))
+        self.assertEqual(high["score"] - low["score"],
+                         risk.W_HNDL_2035 + risk.W_HNDL_2035)  # >=2035 then >deadline
+        self.assertTrue(any("exceeds the mechanism's disal" in x for x in high["reasons"]))
+        self.assertFalse(any("exceeds the mechanism's disal" in x for x in low["reasons"]))
+
+    def test_dsa_and_x25519_families_quantum_vulnerable(self):
+        for key in ("dsa", "ssh-dss", "x25519", "x448", "ed448"):
+            self.assertTrue(risk.KB[key]["qv"], "%s should be quantum-vulnerable" % key)
+        # DSA below 2048 bits is a weak key (it is NOT an ec key)
+        r = risk.score(dict(algorithm="dsa", key_size=1024),
+                       dict(sensitivity=3, horizon=2030, complexity=2))
+        self.assertTrue(any("below the accepted minimum (2048) for dsa" in x
+                            for x in r["reasons"]))
 
     def test_priority_ordering_and_ranks(self):
         assets = [dict(algorithm="rsa", key_size=1024, location="/a"),
@@ -113,6 +166,24 @@ class TestDiscoveryPure(unittest.TestCase):
         m = discovery.JWK_RE.search('{"kty":"EC","crv":"P-256","alg":"ES256"}')
         self.assertIsNotNone(m)
         self.assertEqual(m.group(1), "EC")
+
+    def test_jwk_regex_compact_json(self):
+        """Compact (space-free) JWK JSON used to capture garbage beyond the
+        closing quote — the value class must exclude quotes and whitespace,
+        whatever the JSON spacing."""
+        m = discovery.JWK_RE.search(
+            '{"kty":"EC","crv":"P-256","alg":"ES256","x":"a","use":"sig"}')
+        self.assertIsNotNone(m)
+        self.assertEqual(m.group(1), "EC")
+        self.assertEqual(m.group(2), "ES256")
+        spaced = discovery.JWK_RE.search(
+            '{"kty": "EC", "crv": "P-256", "alg": "ES256", "use": "sig"}')
+        self.assertEqual(spaced.group(2), "ES256")
+
+    def test_md5_source_reference_collected(self):
+        rx = next(r for alg, lang, r in discovery.SOURCE_PATTERNS if alg == "md5")
+        self.assertTrue(rx.search("const h = require('crypto').createHash('md5')"))
+        self.assertTrue(rx.search("// legacy MD5 digest"))
 
     def test_source_patterns_rsa_python(self):
         rx = next(r for alg, lang, r in discovery.SOURCE_PATTERNS
@@ -169,6 +240,86 @@ class TestDNNormalization(unittest.TestCase):
         self.assertEqual(discovery.norm_dn("issuer = CN = ca"), "CN=ca")
         self.assertEqual(discovery.norm_dn(""), "")
         self.assertEqual(discovery.norm_dn(None), "")
+
+    def test_openssl_compat_slash_format_compares_equal(self):
+        """openssl 1.1.x/LibreSSL print the slash-separated 'compat' DN
+        ('/CN=ca/O=org'); it must compare equal to the modern one-line form
+        (same class of fragility as the padded-vs-compact 3.0/3.4 fix)."""
+        compat = discovery.norm_dn("issuer=/CN=lab-root-ca.harch/O=Harch")
+        oneline = discovery.norm_dn("issuer=CN=lab-root-ca.harch, O=Harch")
+        self.assertEqual(compat, oneline)
+        self.assertEqual(compat, "CN=lab-root-ca.harch, O=Harch")
+        # an escaped '/' inside a value is not a separator (both formats
+        # escape it the same way, so it compares equal too)
+        esc_compat = discovery.norm_dn(r"subject=/CN=a\/b/O=Harch")
+        esc_oneline = discovery.norm_dn(r"subject=CN=a\/b, O=Harch")
+        self.assertEqual(esc_compat, esc_oneline)
+        self.assertEqual(esc_compat, r"CN=a\/b, O=Harch")
+
+
+class TestCertfileKeyTypes(unittest.TestCase):
+    """openssl-generated keys of every family the certfile collector must
+    distinguish. Since openssl 3.x 'openssl ec' parses ANY key type, the
+    collector must not label Ed25519/X25519/DSA keys as 'ec' (regression:
+    0.2.0 and earlier misclassified all three)."""
+
+    @classmethod
+    def setUpClass(cls):
+        import shutil
+        import subprocess
+        import tempfile
+        cls.tmp = tempfile.mkdtemp(prefix="harch-keys-test-")
+        d = cls.tmp
+
+        def sh(args):
+            p = subprocess.run(args, capture_output=True)
+            if p.returncode != 0:
+                raise RuntimeError("%s failed: %s" % (
+                    " ".join(args), p.stderr.decode()[:200]))
+
+        sh(["openssl", "genpkey", "-algorithm", "ed25519", "-out", d + "/ed25519.key"])
+        sh(["openssl", "genpkey", "-algorithm", "x25519", "-out", d + "/x25519.key"])
+        sh(["openssl", "genrsa", "-out", d + "/rsa.key", "2048"])
+        sh(["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-noout",
+            "-out", d + "/ec.key"])
+        sh(["openssl", "dsaparam", "-out", d + "/dsa_params.pem", "1024"])
+        sh(["openssl", "gendsa", "-out", d + "/dsa.key", d + "/dsa_params.pem"])
+        cls._shutil = shutil
+
+    @classmethod
+    def tearDownClass(cls):
+        cls._shutil.rmtree(cls.tmp, ignore_errors=True)
+
+    def test_key_algorithm_per_type(self):
+        by_suffix = {}
+        for a in discovery.collect_certfiles([self.tmp]):
+            by_suffix[os.path.basename(a["location"])] = a
+        self.assertEqual(by_suffix["ed25519.key"]["algorithm"], "ed25519")
+        self.assertEqual(by_suffix["x25519.key"]["algorithm"], "x25519")
+        self.assertEqual(by_suffix["rsa.key"]["algorithm"], "rsa")
+        self.assertEqual(by_suffix["rsa.key"]["key_size"], 2048)
+        self.assertEqual(by_suffix["ec.key"]["algorithm"], "ec")
+        self.assertEqual(by_suffix["ec.key"]["curve"], "prime256v1")
+        self.assertEqual(by_suffix["dsa.key"]["algorithm"], "dsa")
+        self.assertEqual(by_suffix["dsa.key"]["key_size"], 1024)
+        for a in by_suffix.values():
+            self.assertEqual(a["kind"], "private-key")
+            self.assertRegex(a["spki_sha256"], r"^[0-9a-f]{64}$")
+
+    def test_ed25519_and_dsa_classify_quantum_vulnerable(self):
+        by_suffix = {os.path.basename(a["location"]): a
+                     for a in discovery.collect_certfiles([self.tmp])}
+        for name in ("ed25519.key", "x25519.key", "dsa.key"):
+            entry, _ = risk.classify(by_suffix[name])
+            self.assertIsNotNone(entry, name)
+            self.assertTrue(entry["qv"], "%s must be quantum-vulnerable" % name)
+        # DSA-1024 is a weak key (min 2048), Ed25519 has no size line at all
+        r = risk.score(by_suffix["dsa.key"], dict(sensitivity=3, horizon=2030, complexity=2))
+        self.assertTrue(any("below the accepted minimum" in x for x in r["reasons"]))
+        self.assertFalse(any("below the accepted minimum" in x
+                             for x in risk.score(by_suffix["ed25519.key"],
+                                                 dict(sensitivity=3, horizon=2030,
+                                                      complexity=2))["reasons"]))
 
 
 if __name__ == "__main__":

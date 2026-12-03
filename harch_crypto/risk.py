@@ -40,6 +40,13 @@ KB = {
     "sha1":                 dict(family="sha1",    qv=False, min_ok=0,    nist="disallowed_2030"),
     "sha256withrsaencryption": dict(family="rsa",  qv=True,  min_ok=2048, nist="deprecated_2030"),
     "sha1withrsaencryption":   dict(family="rsa",  qv=True,  min_ok=2048, nist="deprecated_2030"),
+    "md5withrsaencryption":    dict(family="rsa",  qv=True,  min_ok=2048, nist="deprecated_2030"),
+    "md5":                     dict(family="md5",    qv=False, min_ok=0,    nist="broken"),
+    "dsa":                     dict(family="dsa",    qv=True,  min_ok=2048, nist="deprecated_2030"),
+    "ssh-dss":                 dict(family="dsa",    qv=True,  min_ok=2048, nist="deprecated_2030"),
+    "x25519":                  dict(family="x25519", qv=True,  min_ok=256,  nist="deprecated_2030"),
+    "x448":                    dict(family="x448",   qv=True,  min_ok=448,  nist="deprecated_2030"),
+    "ed448":                   dict(family="ed25519", qv=True, min_ok=448,  nist="deprecated_2030"),
     "sha2":                 dict(family="sha2",    qv=False, min_ok=0,    nist="ok"),
     "sha-256":              dict(family="sha2",    qv=False, min_ok=0,    nist="ok"),
     "aes":                  dict(family="aes",     qv=False, min_ok=128,  nist="ok"),
@@ -109,9 +116,23 @@ def score(asset, ctx):
     if entry["nist"] == "broken":
         s += W_BROKEN
         reasons.append("classically broken mechanism — replace immediately")
-    if entry["family"] == "sha1" or entry["nist"] == "disallowed_2030":
+    # SHA-1 anywhere in a signature path — not just the sha1 family: an
+    # X.509 certificate SIGNED with sha1WithRSAEncryption carries SHA-1 in
+    # its signature path even though classify() maps it to the rsa family
+    # (the public-key family drives the quantum weight, the signature hash
+    # this one).
+    sig_path = ("%s %s" % (asset.get("algorithm") or "",
+                           asset.get("signature") or "")).lower()
+    if entry["family"] == "sha1" or entry["nist"] == "disallowed_2030" \
+            or "sha-1" in sig_path or "sha1" in sig_path:
         s += W_SHA1
         reasons.append("SHA-1 in the signature path — disallowed after 2030 (NIST IR 8547)")
+    # MD5 in a signature path: chosen-prefix collisions have been practical
+    # since 2008 (rogue-CA demonstration) — classically broken, not merely
+    # deprecated. ("md5" family entries already carry W_BROKEN above.)
+    if "md5" in sig_path and entry["family"] != "md5":
+        s += W_BROKEN
+        reasons.append("MD5 in the signature path — classically broken, replace immediately")
     bits = asset.get("key_size") or 0
     if entry["min_ok"] and bits and bits < entry["min_ok"]:
         s += W_WEAK_KEY
