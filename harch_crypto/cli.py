@@ -34,7 +34,25 @@ def _print_assets(assets):
                                    a.get("key_size") or "", a["location"]))
 
 
+def _err(msg):
+    """Print a user-input error to stderr; returns the exit code to propagate."""
+    print("error: %s" % msg, file=sys.stderr)
+    return 2
+
+
+def _check_scope(paths):
+    """Every scope path must exist — a typo would silently scan nothing.
+    Returns an exit code, or None when the scope is valid."""
+    missing = [p for p in paths if not os.path.exists(p)]
+    if missing:
+        return _err("scope path(s) not found: %s (nothing was scanned)" % ", ".join(missing))
+    return None
+
+
 def cmd_scan(args):
+    bad = _check_scope(args.scope)
+    if bad is not None:
+        return bad
     assets = _scan(args.scope)
     doc = dict(generated_at=datetime.now(timezone.utc).isoformat(),
                engine="%s/%s" % (ENGINE_NAME, ENGINE_VERSION), assets=assets)
@@ -43,6 +61,7 @@ def cmd_scan(args):
         _write(args.cbom, to_cbom(assets, meta=dict(scope=" ".join(args.scope))))
     _print_assets(assets)
     print("-> %s" % args.out)
+    return 0
 
 
 def cmd_tls(args):
@@ -52,13 +71,62 @@ def cmd_tls(args):
     _write(args.out, doc)
     _print_assets(assets)
     print("-> %s" % args.out)
+    return 0
 
 
 def _load_register(path):
-    if path and os.path.isfile(path):
+    """Load and validate the asset register.
+
+    Returns (register, error): error is None on success. The register is
+    user input ("client-validated" context) — a wrong shape or a bad value
+    must produce a clear message and exit code 2, never a traceback deep in
+    the risk engine (score() stays strict as a library contract).
+    """
+    if not path:
+        return {}, None
+    if not os.path.isfile(path):
+        return None, "register file not found: %s" % path
+    try:
         with open(path, encoding="utf-8") as f:
-            return json.load(f)
-    return {}
+            doc = json.load(f)
+    except ValueError as e:
+        return None, "register %s is not valid JSON: %s" % (path, e)
+    if not isinstance(doc, dict):
+        return None, ("register %s must be a JSON object mapping locations to "
+                      "{protects, sensitivity, horizon, complexity} — got %s" % (path, type(doc).__name__))
+    for loc, entry in doc.items():
+        if not isinstance(entry, dict):
+            return None, ("register entry for %r must be an object "
+                          "{protects, sensitivity, horizon, complexity} — got %s" % (loc, type(entry).__name__))
+        if "protects" in entry and not isinstance(entry["protects"], str):
+            return None, "register entry for %r: 'protects' must be a string — got %r" % (loc, entry["protects"])
+        for field in ("sensitivity", "horizon", "complexity"):
+            if field in entry:
+                try:
+                    int(entry[field])
+                except (TypeError, ValueError):
+                    return None, ("register entry for %r: '%s' must be an integer "
+                                  "— got %r" % (loc, field, entry[field]))
+    return doc, None
+
+
+def _warn_unmatched_register(register, assets):
+    """A register key that matches no inventoried asset silently yields no
+    protects edge and no chain (e.g. absolute register paths vs a scan run
+    with relative --scope paths). Warn instead of failing — a register may
+    legitimately cover more than one scan pass."""
+    if not register:
+        return
+    locs = {str(a.get("location")) for a in (assets or [])}
+    unmatched = [k for k in register if k not in locs]
+    if unmatched:
+        n = len(unmatched)
+        print("warning: %d register %s match%s no inventoried asset (e.g. %r) — "
+              "no protects edge/chain for them; check that scan locations equal "
+              "register keys" % (
+                  n, "entry" if n == 1 else "entries",
+                  "es" if n == 1 else "", unmatched[0]),
+              file=sys.stderr)
 
 
 def _print_graph_summary(graph):
@@ -83,20 +151,42 @@ def _print_graph_summary(graph):
 
 def cmd_graph(args):
     """Build the dependency graph from an inventory (or a fresh scan) + register."""
+    register, err = _load_register(args.register)
+    if err:
+        return _err(err)
     if args.scope:
+        bad = _check_scope(args.scope)
+        if bad is not None:
+            return bad
         assets = _scan(args.scope)
         inventory = dict(generated_at=datetime.now(timezone.utc).isoformat(),
                          engine="%s/%s" % (ENGINE_NAME, ENGINE_VERSION),
                          assets=assets)
-    elif args.inventory and os.path.isfile(args.inventory):
-        with open(args.inventory, encoding="utf-8") as f:
-            inventory = json.load(f)
-        assets = inventory.get("assets") or []
+    elif args.inventory:
+        if not os.path.isfile(args.inventory):
+            return _err("inventory file not found: %s (pass a scan JSON, or use --scope)"
+                        % args.inventory)
+        try:
+            with open(args.inventory, encoding="utf-8") as f:
+                inventory = json.load(f)
+        except ValueError as e:
+            return _err("inventory %s is not valid JSON: %s" % (args.inventory, e))
+        if not isinstance(inventory, (dict, list)):
+            return _err("inventory %s must be a scan JSON object or an asset list — got %s"
+                        % (args.inventory, type(inventory).__name__))
+        if isinstance(inventory, dict) and "assets" not in inventory:
+            return _err("inventory %s has no 'assets' key — is this a scan output?"
+                        % args.inventory)
+        if isinstance(inventory, dict):
+            assets = inventory.get("assets")
+        else:  # a bare asset list is accepted (build_graph does too)
+            assets = inventory
+        if not isinstance(assets, list):
+            return _err("inventory %s: 'assets' must be a list — got %s"
+                        % (args.inventory, type(assets).__name__))
     else:
-        print("error: provide --inventory (a scan JSON) or --scope (authorized dirs)",
-              file=sys.stderr)
-        return 2
-    register = _load_register(args.register)
+        return _err("provide --inventory (a scan JSON) or --scope (authorized dirs)")
+    _warn_unmatched_register(register, assets)
     queue = prioritize(assets, register)  # existing risk results, never rescored
     graph = build_graph(inventory, register)
     graph["chains"] = analyze_chains(graph, queue)
@@ -105,11 +195,18 @@ def cmd_graph(args):
     for c in (graph["chains"] or [])[:5]:
         print("  %3d  %-34s %s" % (c["score"], c["system"], " -> ".join(c["path"])))
     print("-> %s" % args.out)
+    return 0
 
 
 def cmd_report(args):
+    bad = _check_scope(args.scope)
+    if bad is not None:
+        return bad
+    register, err = _load_register(args.register)
+    if err:
+        return _err(err)
     assets = _scan(args.scope)
-    register = _load_register(args.register)
+    _warn_unmatched_register(register, assets)
     queue = prioritize(assets, register)
     graph = build_graph(dict(assets=assets), register)
     graph["chains"] = analyze_chains(graph, queue)
@@ -131,6 +228,7 @@ def cmd_report(args):
     for x in queue[:5]:
         print("  %3d  %-28s %s" % (x["score"], x["asset"].get("algorithm") or "?",
                                    str(x["asset"].get("location"))[:64]))
+    return 0
 
 
 def main(argv=None):

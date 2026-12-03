@@ -338,6 +338,70 @@ class DependencyGraphTestCase(unittest.TestCase):
             self.assertIsInstance(c["paths_count"], int)
             self.assertEqual(c["deadline"], 2030)
 
+    # -- validate_graph: the contract must actually REJECT violations -------
+
+    def test_validate_graph_rejects_violations(self):
+        graph = self.build()
+        self.assertEqual(dependency.validate_graph(graph), [])
+        good_nodes = [dict(n) for n in graph["nodes"]]
+        good_edges = [dict(e) for e in graph["edges"]]
+        good_chains = [dict(c) for c in graph["chains"]]
+
+        def doc(nodes=None, edges=None, chains=None):
+            return dict(schema=dependency.SCHEMA,
+                        nodes=good_nodes if nodes is None else nodes,
+                        edges=good_edges if edges is None else edges,
+                        chains=good_chains if chains is None else chains)
+
+        # bad schema
+        self.assertTrue(dependency.validate_graph(
+            dict(doc(), schema="other/0")))
+        # dangling edge endpoint (node outside the graph)
+        edges = [dict(e) for e in good_edges]
+        edges[0]["to"] = "asset:not-in-the-graph"
+        self.assertTrue(dependency.validate_graph(doc(edges=edges)))
+        # unknown edge type
+        edges = [dict(e) for e in good_edges]
+        edges[0]["type"] = "guessed"
+        self.assertTrue(dependency.validate_graph(doc(edges=edges)))
+        # missing evidence
+        edges = [dict(e) for e in good_edges]
+        edges[0]["evidence"] = ""
+        self.assertTrue(dependency.validate_graph(doc(edges=edges)))
+        # duplicate node ids
+        nodes = [dict(n) for n in good_nodes]
+        nodes.append(dict(nodes[0]))
+        self.assertTrue(dependency.validate_graph(doc(nodes=nodes)))
+        # unsorted nodes
+        nodes = [dict(n) for n in good_nodes]
+        nodes[0], nodes[-1] = nodes[-1], nodes[0]
+        self.assertTrue(dependency.validate_graph(doc(nodes=nodes)))
+        # missing node id
+        nodes = [dict(n) for n in good_nodes]
+        nodes[3].pop("id", None)
+        self.assertTrue(dependency.validate_graph(doc(nodes=nodes)))
+
+        # chain violations: must start at a system, end at a q-v algorithm,
+        # carry the IR 8547 deadline, and be sorted
+        if good_chains:
+            chains = [dict(c) for c in good_chains]
+            chains[0]["deadline"] = 2031
+            self.assertTrue(any("deadline" in e for e in
+                                dependency.validate_graph(doc(chains=chains))))
+            chains = [dict(c) for c in good_chains]
+            chains[0]["trigger"] = "manual-review"
+            self.assertTrue(any("trigger" in e for e in
+                                dependency.validate_graph(doc(chains=chains))))
+            chains = [dict(c) for c in good_chains]
+            chains[0]["paths_count"] = 0
+            self.assertTrue(any("paths_count" in e for e in
+                                dependency.validate_graph(doc(chains=chains))))
+            chains = [dict(c) for c in good_chains]
+            if len(chains) > 1 and chains[0]["score"] < chains[-1]["score"]:
+                chains[0], chains[-1] = chains[-1], chains[0]
+                self.assertTrue(any("sorted" in e for e in
+                                    dependency.validate_graph(doc(chains=chains))))
+
     # -- v0.1.0 inventories (no recorded evidence fields) --------------------------
 
     def test_legacy_inventory_fallback_derives_evidence_via_openssl(self):

@@ -450,7 +450,7 @@ def validate_graph(graph):
         if not e.get("evidence"):
             errors.append("edge %r must carry evidence" % e)
 
-    if [n.get("id") for n in nodes] != sorted(ids):
+    if [n.get("id") for n in nodes] != sorted(ids, key=lambda i: (i is None, str(i))):
         errors.append("nodes must be sorted by id")
     if [(e.get("from"), e.get("to"), e.get("type")) for e in edges] != \
             sorted((e.get("from"), e.get("to"), e.get("type")) for e in edges):
@@ -477,7 +477,8 @@ def validate_graph(graph):
         if not isinstance(c.get("reasons"), list):
             errors.append("chain reasons must be a list")
 
-    chain_sort = [(-c.get("score", 0), c.get("system"), c.get("path")) for c in chains]
+    chain_sort = [(-(c.get("score") or 0), str(c.get("system")), str(c.get("path")))
+                  for c in chains]
     if chain_sort != sorted(chain_sort):
         errors.append("chains must be sorted by (score desc, system, path)")
     return errors
