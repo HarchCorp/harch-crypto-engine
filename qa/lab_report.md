@@ -2,7 +2,7 @@
 
 _harch-crypto-engine v0.2.0 — defensive discovery. This document is generated from a scoped inventory; it contains no claim about breaking, stressing or weakening any cryptographic mechanism._
 
-**Generated:** 2026-12-03 11:43 UTC  
+**Generated:** 2026-12-03 23:40 UTC  
 **Scope:** laboratory fixtures  
 **Method:** NIST IR 8547 timeline (deprecation after 2030, disallowance after 2035); priorities computed by the documented, reproducible risk engine.
 
@@ -21,22 +21,22 @@ The estate depends on public-key mechanisms that NIST IR 8547 deprecates after 2
 
 | # | Kind | Algorithm | Key size | Location |
 |---|---|---|---|---|
-| 1 | certificate | rsaEncryption | 1024 | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_pay` |
-| 2 | certificate | rsaEncryption | 3072 | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rs` |
-| 3 | private-key | rsa | 1024 | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/legacy_pay` |
-| 4 | source-reference | rsa | — | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/payments_ser` |
-| 5 | source-reference | rsa | — | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gatew` |
-| 6 | certificate | rsaEncryption | 2048 | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa` |
-| 7 | jwt | RS256 | — | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/session_r` |
-| 8 | source-reference | sha1 | — | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/legacy_gatew` |
-| 9 | private-key | rsa | 3072 | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rs` |
-| 10 | private-key | rsa | 2048 | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa` |
-| 11 | private-key | ec | 256 | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_` |
-| 12 | jwk | ES256 | — | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/keys_jwk.` |
-| 13 | tls-endpoint | rsaEncryption | 2048 | `127.0.0.1:42555` |
-| 14 | certificate | id-ecPublicKey | 256 | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_` |
-| 15 | jwt | HS256 | — | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/tokens/legacy_hs` |
-| 16 | source-reference | ml-kem | — | `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/src/pqc_pilot.go` |
+| 1 | certificate | rsaEncryption | 1024 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/lega` |
+| 2 | certificate | rsaEncryption | 3072 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/ca_r` |
+| 3 | private-key | rsa | 1024 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/lega` |
+| 4 | source-reference | rsa | — | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/src/paymen` |
+| 5 | source-reference | rsa | — | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/src/legacy` |
+| 6 | certificate | rsaEncryption | 2048 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/port` |
+| 7 | jwt | RS256 | — | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/tokens/ses` |
+| 8 | source-reference | sha1 | — | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/src/legacy` |
+| 9 | private-key | rsa | 3072 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/ca_r` |
+| 10 | private-key | ec | 256 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/api_` |
+| 11 | private-key | rsa | 2048 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/port` |
+| 12 | jwk | ES256 | — | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/tokens/key` |
+| 13 | tls-endpoint | rsaEncryption | 2048 | `127.0.0.1:35317` |
+| 14 | certificate | id-ecPublicKey | 256 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/api_` |
+| 15 | jwt | HS256 | — | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/tokens/leg` |
+| 16 | source-reference | ml-kem | — | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/src/pqc_pi` |
 
 ## 3. Priority queue
 
@@ -44,22 +44,22 @@ Score and deadline are computed by the documented risk engine (weights fixed in 
 
 | Rank | Score | Deadline | Asset | Why |
 |---|---|---|---|---|
-| 1 | 132 | 2030 | rsaEncryption `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 2 | 107 | 2030 | rsaEncryption `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 3 | 106 | 2030 | rsa `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 4 | 103 | 2030 | rsa `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 5 | 96 | 2030 | rsa `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 6 | 86 | 2030 | rsaEncryption `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 7 | 86 | 2030 | RS256 `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 8 | 86 | 2030 | sha1 `/home/z/my-project/harch-crypto-engine/lab/out/f` | SHA-1 in the signature path — disallowed after 2030 (NIST IR 8547) |
-| 9 | 81 | 2030 | rsa `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 10 | 81 | 2030 | rsa `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 11 | 81 | 2030 | ec `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 12 | 81 | 2030 | ES256 `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 13 | 81 | 2030 | rsaEncryption `127.0.0.1:42555` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 14 | 56 | 2030 | id-ecPublicKey `/home/z/my-project/harch-crypto-engine/lab/out/f` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 15 | 20 | 2035 | HS256 `/home/z/my-project/harch-crypto-engine/lab/out/f` | replacement complexity tier 2/3 — longer work starts earlier |
-| 16 | 0 | — | ml-kem `/home/z/my-project/harch-crypto-engine/lab/out/f` | post-quantum standard (FIPS 203/204/205) — no migration needed |
+| 1 | 132 | 2030 | rsaEncryption `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 2 | 107 | 2030 | rsaEncryption `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 3 | 106 | 2030 | rsa `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 4 | 103 | 2030 | rsa `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 5 | 96 | 2030 | rsa `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 6 | 86 | 2030 | rsaEncryption `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 7 | 86 | 2030 | RS256 `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 8 | 86 | 2030 | sha1 `/home/z/my-project/repos/harch-crypto-engine/lab` | SHA-1 in the signature path — disallowed after 2030 (NIST IR 8547) |
+| 9 | 81 | 2030 | rsa `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 10 | 81 | 2030 | ec `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 11 | 81 | 2030 | rsa `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 12 | 81 | 2030 | ES256 `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 13 | 81 | 2030 | rsaEncryption `127.0.0.1:35317` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 14 | 56 | 2030 | id-ecPublicKey `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 15 | 20 | 2035 | HS256 `/home/z/my-project/repos/harch-crypto-engine/lab` | replacement complexity tier 2/3 — longer work starts earlier |
+| 16 | 0 | — | ml-kem `/home/z/my-project/repos/harch-crypto-engine/lab` | post-quantum standard (FIPS 203/204/205) — no migration needed |
 
 ## 4. Dependencies
 
@@ -67,16 +67,16 @@ Each mechanism is tied to the data it protects and that data's confidentiality h
 
 | Location | Protects | Sensitivity | Horizon |
 |---|---|---|---|
-| `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/` | legacy cardholder data flows | 5/5 | 2036 |
-| `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/` | lab root of trust | 5/5 | 2036 |
-| `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/` | payment service key material | 5/5 | 2036 |
-| `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/` | legacy gateway sessions | 4/5 | 2033 |
-| `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/` | customer portal sessions | 3/5 | 2032 |
-| `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/` | portal session tokens | 3/5 | 2031 |
-| `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/` | legacy gateway sessions | 4/5 | 2033 |
-| `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/` | internal API authentication | 2/5 | 2029 |
-| `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/` | legacy mobile sessions | 2/5 | 2028 |
-| `/home/z/my-project/harch-crypto-engine/lab/out/fixtures/` | pqc pilot channel | 5/5 | 2040 |
+| `/home/z/my-project/repos/harch-crypto-engine/lab/out/fix` | legacy cardholder data flows | 5/5 | 2036 |
+| `/home/z/my-project/repos/harch-crypto-engine/lab/out/fix` | lab root of trust | 5/5 | 2036 |
+| `/home/z/my-project/repos/harch-crypto-engine/lab/out/fix` | payment service key material | 5/5 | 2036 |
+| `/home/z/my-project/repos/harch-crypto-engine/lab/out/fix` | legacy gateway sessions | 4/5 | 2033 |
+| `/home/z/my-project/repos/harch-crypto-engine/lab/out/fix` | customer portal sessions | 3/5 | 2032 |
+| `/home/z/my-project/repos/harch-crypto-engine/lab/out/fix` | portal session tokens | 3/5 | 2031 |
+| `/home/z/my-project/repos/harch-crypto-engine/lab/out/fix` | legacy gateway sessions | 4/5 | 2033 |
+| `/home/z/my-project/repos/harch-crypto-engine/lab/out/fix` | internal API authentication | 2/5 | 2029 |
+| `/home/z/my-project/repos/harch-crypto-engine/lab/out/fix` | legacy mobile sessions | 2/5 | 2028 |
+| `/home/z/my-project/repos/harch-crypto-engine/lab/out/fix` | pqc pilot channel | 5/5 | 2040 |
 
 ## 5. Sequenced roadmap
 

@@ -1,5 +1,64 @@
 # Changelog — Harch CryptoMap Engine
 
+## Unreleased — 2026-12-04 (on top of 0.2.0)
+
+Correctness and CLI robustness fixes. **No output format change of any
+kind**: same schema `harch-crypto-dependency-graph/1.0`, same report keys,
+and zero score drift — the full demo dataset (report.json / graph.json /
+inventory.json / cbom.json / report.md) was re-exported and verified
+byte-identical to the 0.2.0 baseline modulo per-run fixture regeneration
+(fresh keys -> fresh SPKI fingerprints/expiry, ephemeral TLS port) and
+`generated_at`. The engine version string intentionally stays `0.2.0` so
+the report `engine` metadata consumed by the harch-cryptomap parity tests
+does not move; bump it in a coordinated release if needed.
+
+- `harch_crypto/risk.py` — scoring correctness:
+  - `W_SHA1` is documented as "SHA-1 anywhere in a signature path", but an
+    X.509 certificate actually SIGNED with `sha1WithRSAEncryption` scored
+    86 in 0.2.0 (no SHA-1 weight — `classify()` maps it to the quantum-scored
+    rsa family). It now carries the documented +30 (116 in the audit probe).
+    No pre-existing score moved: the lab fixtures / demo dataset contain no
+    SHA-1-signed certificate and the selftest's v0.1.0 score baseline stays
+    green.
+  - MD5 in a signature path (`md5WithRSAEncryption` certificates — openssl
+    still signs them) now adds `W_BROKEN` ("classically broken"); MD5 was
+    entirely absent from the knowledge base.
+  - New KB families: `md5` (broken), `dsa`/`ssh-dss` (quantum-vulnerable,
+    min 2048 — a DSA-1024 key is now flagged weak instead of passing as
+    "ec"), `x25519`/`x448`/`ed448` (quantum-vulnerable).
+- `harch_crypto/discovery.py` — collection correctness:
+  - Since openssl 3.x, `openssl ec` parses ANY key type, so Ed25519/X25519/
+    DSA private-key files were mislabelled `algorithm="ec"` (and a DSA-1024
+    key escaped the weak-key check entirely). The EC branch now requires
+    real EC evidence (curve OID / NIST curve); a new DSA branch and a
+    generic `openssl pkey` branch (named headers: ED25519, X25519, ...)
+    collect the rest with their true algorithm.
+  - `norm_dn`: openssl 1.1.x/LibreSSL 'compat' slash-separated DNs
+    (`/CN=ca/O=org`) now normalize equal to the modern one-line form —
+    same class of fragility as the 0.2.0 padded-vs-compact fix, found by
+    the same audit.
+  - `JWK_RE`: compact (space-free) JWK JSON captured garbage past the
+    value's closing quote (`ES256","x":"a"...` — the value class now
+    excludes quotes/whitespace); spaced JSON captures unchanged.
+  - MD5 references in source code are now collected (pattern + KB family).
+- `harch_crypto/dependency.py` — `validate_graph` crashed with `TypeError`
+  on a node without an id (and could on chains with missing fields) — it
+  now reports the violation instead of crashing.
+- `harch_crypto/cli.py` — graceful user-input errors (exit 2, one-line
+  message, no traceback): nonexistent `--scope` paths (previously a silent
+  "0 assets" inventory), missing/malformed `--inventory` JSON (a bare
+  asset list is now accepted — it used to crash with `AttributeError`),
+  missing/malformed/mistyped `--register` (a non-integer sensitivity used
+  to traceback inside `risk.score()`). New stderr warning when register
+  keys match no inventoried asset — the silent relative-vs-absolute path
+  trap that produced graphs with 0 chains. Success paths return an
+  explicit 0.
+- Tests: 38 -> 62 unit tests — score branches (SHA-1/MD5 signature path,
+  horizon-exceeds-deadline), DN compat format, key-type collection on
+  openssl-generated Ed25519/X25519/DSA/EC/RSA keys, JWK compact JSON,
+  CLI failure modes (`tests/test_cli.py`), and `validate_graph` contract
+  rejections. Selftest 31/31 unchanged.
+
 ## 0.2.0 — 2026-12-03
 
 System-level cryptographic dependency graph — Chantier 30 success

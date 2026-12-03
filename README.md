@@ -77,7 +77,7 @@ binary (`ssh-keyscan` optional).
 
 ```bash
 python3 lab/selftest.py                  # full lab pipeline: fixtures -> scan -> live TLS -> risk -> graph -> reports (31 checks)
-python3 -m unittest discover -s tests    # unit tests (engine + dependency graph)
+python3 -m unittest discover -s tests    # unit tests (engine + dependency graph + CLI)
 ```
 
 The selftest generates its own fixtures (a lab root CA RSA-3072 signing the
