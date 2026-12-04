@@ -2,7 +2,7 @@
 
 ## Status
 
-Healthy — pushed clean on `main` at 7f12401; 62/62 unit tests, selftest 31/31, zero output-format drift. Last updated 2026-12-04.
+Healthy — pushed clean on `main` at 2a0a11b; 62/62 unit tests, selftest 31/31, zero output-format drift; **tags `v0.1.0`/`v0.2.0` published (signed) + GitHub releases live**. Last updated 2026-12-05.
 
 ## What the project is
 
@@ -65,7 +65,19 @@ Pipeline: fixtures → `scan` (discovery) → `prioritize` (risk) →
 
 Nothing broken at HEAD. Known gaps (ranked) below.
 
-## Work completed this session (2026-12-04)
+## Work completed this session (2026-12-05)
+
+1. Release hygiene (roadmap rank 2): re-ran the full suite green (62/62
+   unit, 31/31 selftest), then created, GPG-signed and pushed the annotated
+   tags `v0.1.0` (at `ebd6671`) and `v0.2.0` (at `41c80de`), and published
+   the GitHub releases for both (notes sourced from the CHANGELOG, including
+   the explicit statement that the version string intentionally stays 0.2.0
+   until the next coordinated bump). `git tag -v` → "Good signature from
+   Vitalcheffe" on both. A `0.2.1` bump remains coordinated with
+   harch-cryptomap's parity tests (unchanged plan).
+2. This state file updated.
+
+## Work completed in the previous session (2026-12-04)
 
 1. `f959b5ef2fa320c14fbb62feaf634d23ae2ea344` — `fix(moteur — classification
    & collecte)`: W_SHA1 now applied to certificates actually signed with
@@ -112,10 +124,7 @@ signature from Vitalcheffe").
 
 ## Findings not yet fixed (ranked)
 
-1. **No git tags/releases exist** (`git ls-remote --tags origin` is empty)
-   although v0.1.0/v0.2.0 are "released" in the CHANGELOG. Recommend tagging
-   `v0.2.0` at 41c80de (or at the coordinated next bump) — release tagging
-   was not in this session's mandate.
+1. ~~No git tags/releases exist~~ **DONE (2026-12-05)**: `v0.1.0` + `v0.2.0` tagged (signed) and released on GitHub. A `0.2.1` bump must still be coordinated with harch-cryptomap's parity tests before the `engine` metadata string moves.
 2. **Engine version coordination**: fixes are documented under CHANGELOG
    "Unreleased" and the `engine` string stays `0.2.0` deliberately (moving it
    could break harch-cryptomap parity assertions on report metadata). Next
@@ -149,14 +158,12 @@ signature from Vitalcheffe").
 
 ## Exact next steps (ranked)
 
-1. Tag `v0.2.0` (and `v0.1.0` at ebd6671) once the lead confirms tag policy;
-   coordinate a `0.2.1` version bump with the harch-cryptomap team (their
-   parity tests should be checked against the `engine` metadata string
-   before the bump).
-2. Product decision + implementation for public-key (SPKI) PEM collection
+1. ~~Tag v0.2.0/v0.1.0~~ done (2026-12-05); decide the `0.2.1` version bump in a coordinated release with harch-cryptomap (their parity tests pin the `engine` metadata string).
+2. Composite classification alignment (roadmap rank 4): `classify("ml-kem-768")` diverges from cryptomap's TS KB — fix both KBs together + parity vectors.
+3. Product decision + implementation for public-key (SPKI) PEM collection
    and crv-only JWK classification (both change asset shapes → additive +
    coordinated with harch-cryptomap).
-3. Add SPKI evidence for SSH endpoints (derive from the ssh-keyscan base64
+4. Add SPKI evidence for SSH endpoints (derive from the ssh-keyscan base64
    blob) if the product wants `serves` edges from SSH.
-4. Silence the lab TLS server's BrokenPipe noise (override `handle_error`).
-5. Optional: extend `_not_after_epoch` with a locale-independent month map.
+5. Silence the lab TLS server's BrokenPipe noise (override `handle_error`).
+6. Optional: extend `_not_after_epoch` with a locale-independent month map.
