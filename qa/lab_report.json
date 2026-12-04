@@ -1,6 +1,6 @@
 {
- "generated_at": "2026-12-04T20:05:17.625091+00:00",
- "engine": "harch-crypto-engine/0.2.1",
+ "generated_at": "2026-12-04T20:36:58.714068+00:00",
+ "engine": "harch-crypto-engine/0.2.2",
  "meta": {
   "scope": "laboratory fixtures"
  },
@@ -12,7 +12,7 @@
     "algorithm": "ec",
     "key_size": 256,
     "curve": "prime256v1",
-    "spki_sha256": "440bc36f74213316c2b29a9b29cc06d5ee2b5f2a7509b30deec7245de1f1a18a",
+    "spki_sha256": "8dc7ae03ec7a7c38c0317ee82323b6e4283ba3e5481f355e05d577a8a92f1db3",
     "source": "certfile"
    },
    {
@@ -21,10 +21,10 @@
     "algorithm": "id-ecPublicKey",
     "key_size": 256,
     "signature": "ecdsa-with-SHA256",
-    "expires": "2036-12-01T20:05:16+00:00",
+    "expires": "2036-12-01T20:36:57+00:00",
     "subject": "CN=api.lab.harch",
     "issuer": "CN=api.lab.harch",
-    "spki_sha256": "440bc36f74213316c2b29a9b29cc06d5ee2b5f2a7509b30deec7245de1f1a18a",
+    "spki_sha256": "8dc7ae03ec7a7c38c0317ee82323b6e4283ba3e5481f355e05d577a8a92f1db3",
     "source": "certfile"
    },
    {
@@ -32,7 +32,7 @@
     "location": "/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.key",
     "algorithm": "rsa",
     "key_size": 3072,
-    "spki_sha256": "0305389b3629bc991eece08edb8ae0c211551b5bafb22f7c077d5553446b7438",
+    "spki_sha256": "6c9d124eacfa3ce3249df1d397a35466ad288e1510e3f2e70c5814b694043bb3",
     "source": "certfile"
    },
    {
@@ -41,10 +41,10 @@
     "algorithm": "rsaEncryption",
     "key_size": 3072,
     "signature": "sha256WithRSAEncryption",
-    "expires": "2036-12-01T20:05:16+00:00",
+    "expires": "2036-12-01T20:36:57+00:00",
     "subject": "CN=lab-root-ca.harch",
     "issuer": "CN=lab-root-ca.harch",
-    "spki_sha256": "0305389b3629bc991eece08edb8ae0c211551b5bafb22f7c077d5553446b7438",
+    "spki_sha256": "6c9d124eacfa3ce3249df1d397a35466ad288e1510e3f2e70c5814b694043bb3",
     "source": "certfile"
    },
    {
@@ -52,7 +52,7 @@
     "location": "/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.key",
     "algorithm": "rsa",
     "key_size": 1024,
-    "spki_sha256": "dfbcee5184112c54e5a37d41909ff76b91653a978be6ea6b488368fb9e56d13c",
+    "spki_sha256": "89aeec4c739351826860c52855d6ae3e134d294df686a67abd77d3ceac3e9123",
     "source": "certfile"
    },
    {
@@ -61,10 +61,10 @@
     "algorithm": "rsaEncryption",
     "key_size": 1024,
     "signature": "sha256WithRSAEncryption",
-    "expires": "2036-12-01T20:05:16+00:00",
+    "expires": "2036-12-01T20:36:57+00:00",
     "subject": "CN=legacy-payment.lab.harch",
     "issuer": "CN=lab-root-ca.harch",
-    "spki_sha256": "dfbcee5184112c54e5a37d41909ff76b91653a978be6ea6b488368fb9e56d13c",
+    "spki_sha256": "89aeec4c739351826860c52855d6ae3e134d294df686a67abd77d3ceac3e9123",
     "source": "certfile"
    },
    {
@@ -72,7 +72,7 @@
     "location": "/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
     "algorithm": "rsa",
     "key_size": 2048,
-    "spki_sha256": "46535d68d5c636de5978b738abfebadf9bdfd349be50c0a869ff7513b9086974",
+    "spki_sha256": "f4c78dd5196d1622ffcc039170e6303e0e86e3ae98d75129d7fa9304fac48d3c",
     "source": "certfile"
    },
    {
@@ -81,10 +81,10 @@
     "algorithm": "rsaEncryption",
     "key_size": 2048,
     "signature": "sha256WithRSAEncryption",
-    "expires": "2036-12-01T20:05:16+00:00",
+    "expires": "2036-12-01T20:36:57+00:00",
     "subject": "CN=portal.lab.harch",
     "issuer": "CN=lab-root-ca.harch",
-    "spki_sha256": "46535d68d5c636de5978b738abfebadf9bdfd349be50c0a869ff7513b9086974",
+    "spki_sha256": "f4c78dd5196d1622ffcc039170e6303e0e86e3ae98d75129d7fa9304fac48d3c",
     "source": "certfile"
    },
    {
@@ -142,14 +142,14 @@
    },
    {
     "kind": "tls-endpoint",
-    "location": "127.0.0.1:44727",
+    "location": "127.0.0.1:37227",
     "algorithm": "rsaEncryption",
     "key_size": 2048,
     "signature": "sha256WithRSAEncryption",
     "protocol": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "expires": "2036-12-01T20:05:16+00:00",
-    "spki_sha256": "46535d68d5c636de5978b738abfebadf9bdfd349be50c0a869ff7513b9086974",
+    "expires": "2036-12-01T20:36:57+00:00",
+    "spki_sha256": "f4c78dd5196d1622ffcc039170e6303e0e86e3ae98d75129d7fa9304fac48d3c",
     "source": "tls"
    }
   ]
@@ -165,10 +165,10 @@
     "algorithm": "rsaEncryption",
     "key_size": 1024,
     "signature": "sha256WithRSAEncryption",
-    "expires": "2036-12-01T20:05:16+00:00",
+    "expires": "2036-12-01T20:36:57+00:00",
     "subject": "CN=legacy-payment.lab.harch",
     "issuer": "CN=lab-root-ca.harch",
-    "spki_sha256": "dfbcee5184112c54e5a37d41909ff76b91653a978be6ea6b488368fb9e56d13c",
+    "spki_sha256": "89aeec4c739351826860c52855d6ae3e134d294df686a67abd77d3ceac3e9123",
     "source": "certfile"
    },
    "ctx": {
@@ -195,10 +195,10 @@
     "algorithm": "rsaEncryption",
     "key_size": 3072,
     "signature": "sha256WithRSAEncryption",
-    "expires": "2036-12-01T20:05:16+00:00",
+    "expires": "2036-12-01T20:36:57+00:00",
     "subject": "CN=lab-root-ca.harch",
     "issuer": "CN=lab-root-ca.harch",
-    "spki_sha256": "0305389b3629bc991eece08edb8ae0c211551b5bafb22f7c077d5553446b7438",
+    "spki_sha256": "6c9d124eacfa3ce3249df1d397a35466ad288e1510e3f2e70c5814b694043bb3",
     "source": "certfile"
    },
    "ctx": {
@@ -223,7 +223,7 @@
     "location": "/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.key",
     "algorithm": "rsa",
     "key_size": 1024,
-    "spki_sha256": "dfbcee5184112c54e5a37d41909ff76b91653a978be6ea6b488368fb9e56d13c",
+    "spki_sha256": "89aeec4c739351826860c52855d6ae3e134d294df686a67abd77d3ceac3e9123",
     "source": "certfile"
    },
    "ctx": {},
@@ -294,10 +294,10 @@
     "algorithm": "rsaEncryption",
     "key_size": 2048,
     "signature": "sha256WithRSAEncryption",
-    "expires": "2036-12-01T20:05:16+00:00",
+    "expires": "2036-12-01T20:36:57+00:00",
     "subject": "CN=portal.lab.harch",
     "issuer": "CN=lab-root-ca.harch",
-    "spki_sha256": "46535d68d5c636de5978b738abfebadf9bdfd349be50c0a869ff7513b9086974",
+    "spki_sha256": "f4c78dd5196d1622ffcc039170e6303e0e86e3ae98d75129d7fa9304fac48d3c",
     "source": "certfile"
    },
    "ctx": {
@@ -372,7 +372,7 @@
     "algorithm": "ec",
     "key_size": 256,
     "curve": "prime256v1",
-    "spki_sha256": "440bc36f74213316c2b29a9b29cc06d5ee2b5f2a7509b30deec7245de1f1a18a",
+    "spki_sha256": "8dc7ae03ec7a7c38c0317ee82323b6e4283ba3e5481f355e05d577a8a92f1db3",
     "source": "certfile"
    },
    "ctx": {},
@@ -391,7 +391,7 @@
     "location": "/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.key",
     "algorithm": "rsa",
     "key_size": 3072,
-    "spki_sha256": "0305389b3629bc991eece08edb8ae0c211551b5bafb22f7c077d5553446b7438",
+    "spki_sha256": "6c9d124eacfa3ce3249df1d397a35466ad288e1510e3f2e70c5814b694043bb3",
     "source": "certfile"
    },
    "ctx": {},
@@ -410,7 +410,7 @@
     "location": "/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
     "algorithm": "rsa",
     "key_size": 2048,
-    "spki_sha256": "46535d68d5c636de5978b738abfebadf9bdfd349be50c0a869ff7513b9086974",
+    "spki_sha256": "f4c78dd5196d1622ffcc039170e6303e0e86e3ae98d75129d7fa9304fac48d3c",
     "source": "certfile"
    },
    "ctx": {},
@@ -444,14 +444,14 @@
    "deadline": 2030,
    "asset": {
     "kind": "tls-endpoint",
-    "location": "127.0.0.1:44727",
+    "location": "127.0.0.1:37227",
     "algorithm": "rsaEncryption",
     "key_size": 2048,
     "signature": "sha256WithRSAEncryption",
     "protocol": "TLSv1.3",
     "cipher": "TLS_AES_256_GCM_SHA384",
-    "expires": "2036-12-01T20:05:16+00:00",
-    "spki_sha256": "46535d68d5c636de5978b738abfebadf9bdfd349be50c0a869ff7513b9086974",
+    "expires": "2036-12-01T20:36:57+00:00",
+    "spki_sha256": "f4c78dd5196d1622ffcc039170e6303e0e86e3ae98d75129d7fa9304fac48d3c",
     "source": "tls"
    },
    "ctx": {},
@@ -471,10 +471,10 @@
     "algorithm": "id-ecPublicKey",
     "key_size": 256,
     "signature": "ecdsa-with-SHA256",
-    "expires": "2036-12-01T20:05:16+00:00",
+    "expires": "2036-12-01T20:36:57+00:00",
     "subject": "CN=api.lab.harch",
     "issuer": "CN=api.lab.harch",
-    "spki_sha256": "440bc36f74213316c2b29a9b29cc06d5ee2b5f2a7509b30deec7245de1f1a18a",
+    "spki_sha256": "8dc7ae03ec7a7c38c0317ee82323b6e4283ba3e5481f355e05d577a8a92f1db3",
     "source": "certfile"
    },
    "ctx": {
@@ -727,10 +727,10 @@
     "key_size": null
    },
    {
-    "id": "asset:127.0.0.1:44727",
+    "id": "asset:127.0.0.1:37227",
     "type": "tls-endpoint",
-    "label": "127.0.0.1:44727",
-    "location": "127.0.0.1:44727",
+    "label": "127.0.0.1:37227",
+    "location": "127.0.0.1:37227",
     "algorithm": "rsaEncryption",
     "key_size": 2048
    },
@@ -797,7 +797,7 @@
     "from": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem",
     "to": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.key",
     "type": "key_match",
-    "evidence": "spki-sha256:440bc36f7421"
+    "evidence": "spki-sha256:8dc7ae03ec7a"
    },
    {
     "from": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.key",
@@ -815,7 +815,7 @@
     "from": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem",
     "to": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.key",
     "type": "key_match",
-    "evidence": "spki-sha256:0305389b3629"
+    "evidence": "spki-sha256:6c9d124eacfa"
    },
    {
     "from": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.key",
@@ -839,7 +839,7 @@
     "from": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem",
     "to": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.key",
     "type": "key_match",
-    "evidence": "spki-sha256:dfbcee518411"
+    "evidence": "spki-sha256:89aeec4c7393"
    },
    {
     "from": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
@@ -863,7 +863,7 @@
     "from": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
     "to": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.key",
     "type": "key_match",
-    "evidence": "spki-sha256:46535d68d5c6"
+    "evidence": "spki-sha256:f4c78dd5196d"
    },
    {
     "from": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/src/legacy_gateway.js",
@@ -908,16 +908,16 @@
     "evidence": "inventory"
    },
    {
-    "from": "asset:127.0.0.1:44727",
+    "from": "asset:127.0.0.1:37227",
     "to": "algo:rsa-2048",
     "type": "uses_algorithm",
     "evidence": "inventory"
    },
    {
-    "from": "asset:127.0.0.1:44727",
+    "from": "asset:127.0.0.1:37227",
     "to": "asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem",
     "type": "serves",
-    "evidence": "spki-sha256:46535d68d5c6"
+    "evidence": "spki-sha256:f4c78dd5196d"
    },
    {
     "from": "sys:customer-portal-sessions",

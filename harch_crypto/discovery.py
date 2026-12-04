@@ -40,7 +40,7 @@ import sys
 from datetime import datetime, timezone
 
 ENGINE_NAME = "harch-crypto-engine"
-ENGINE_VERSION = "0.2.1"
+ENGINE_VERSION = "0.2.2"
 
 # ---------------------------------------------------------------------------
 # helpers

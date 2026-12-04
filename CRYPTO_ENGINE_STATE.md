@@ -2,11 +2,11 @@
 
 ## Status
 
-Healthy — clean on `main`; **86/86 unit tests**, selftest 31/31, zero score drift; tags `v0.1.0`/`v0.2.0`/**`v0.2.1`** published (signed) + GitHub releases live; **2026-12-05 (chantier 46): output made fully reproducible (canonical queue + canonical inventory order) and the dataset sync with harch-cryptomap is now machine-checked in CI on both sides**. Last updated 2026-12-05.
+Healthy — clean on `main`; **87/87 unit tests**, selftest 31/31, zero score drift on the demo dataset; tags `v0.1.0`/`v0.2.0`/`v0.2.1`/**`v0.2.2`** published (signed) + GitHub releases live; dataset sync machine-enforced with harch-cryptomap on both sides (chantier 46). **2026-12-05 (chantier 49): crv-only JWK names classify onto the ec family — a P-256 JWK no longer scores 0 as "unknown".** Last updated 2026-12-05.
 
 ## What the project is
 
-`harch-crypto-engine` (v0.2.1) is the Cryptographic Intelligence engine of the
+`harch-crypto-engine` (v0.2.2) is the Cryptographic Intelligence engine of the
 HarchCorp ecosystem: a **stdlib-only** Python library + `harch-crypto` CLI
 (zero third-party dependencies — a security property, preserved) that (1)
 discovers cryptographic assets (X.509 certs/keys via `openssl`, live TLS via
@@ -41,7 +41,7 @@ runs parity tests — no output schema change is allowed without coordination.**
   dataset (`lab://` portable locations) consumed by harch-cryptomap.
   `lab/check_sync.py` — dataset-sync comparator (per-run noise declared,
   exit 0/1/2/3) used by both repos' CI.
-- `tests/` — 86 unit tests (engine, dependency graph, CLI, check_sync).
+- `tests/` — 87 unit tests (engine, dependency graph, CLI, check_sync).
 - `.github/workflows/ci.yml` — ubuntu-24.04, Python 3.9–3.12: `pip install .`
   → `python3 -m unittest discover -s tests -v` → `python3 lab/selftest.py` →
   CLI smoke; plus the cross-repo `dataset-sync` job (clone harch-cryptomap,
@@ -68,7 +68,18 @@ Pipeline: fixtures → `scan` (discovery) → `prioritize` (risk) →
 
 Nothing broken at HEAD. Known gaps (ranked) below.
 
-## Work completed this session (2026-12-05, chantier 46 — roadmap rank 5)
+## Work completed this session (2026-12-05, chantier 49 — crv-only JWK classification)
+
+1. **KB curve entries**: the JOSE collector captures a JWK's `crv` as the
+   asset `algorithm` when `alg` is absent — `p-256`/`secp256r1`/… fell to
+   "unknown" and scored 0, despite being quantum-vulnerable public-key
+   mechanisms. Eight curve names now map onto the ec family (finding 4
+   closed). Mirrored in harch-cryptomap `src/lib/risk.ts` (KB + vectors,
+   41/41). Released as **v0.2.2** (tag signed, GitHub release); dataset
+   refreshed from the tag — **zero drift** (no crv-only JWK in the demo
+   fixtures; check_sync exit 0, parity 41/41).
+
+## Work completed in the previous session (2026-12-05, chantier 46 — roadmap rank 5)
 
 1. **Determinism defects found and fixed** (they made any sync check
    impossible — the export was environment-dependent):
@@ -145,7 +156,7 @@ signature from Vitalcheffe").
 
 ## Tests & verification (commands + results)
 
-- `python3 -m unittest discover -s tests` → **Ran 86 tests … OK** (was 62).
+- `python3 -m unittest discover -s tests` → **Ran 87 tests … OK** (86 + 1 curve-name vector).
 - `python3 lab/selftest.py` → **31/31 checks passed**, `qa/selftest.json`
   rewritten (includes the v0.1.0 score baseline: zero drift).
 - `python3 lab/export_demo.py` → exit 0; `assets=16 quantum-vulnerable=13
@@ -170,10 +181,7 @@ signature from Vitalcheffe").
 3. **Public-key PEM files (SPKI) are not inventoried**: `openssl pkey -pubin`
    would collect them (kind `public-key`); skipped — new asset kind = output
    surface, needs a product decision.
-4. **JWKs with `crv` but no `alg`** capture algorithm `P-256` → classified
-   "unknown algorithm — manual review" (score 0). Fixing needs either a kty-
-   aware classify or an asset-field change — deferred (asset-shape changes
-   risk the parity contract).
+4. ~~JWKs with `crv` but no `alg`~~ **DONE (chantier 49, v0.2.2)**: curve names are ec-family KB entries on both sides.
 5. **SSH host keys carry no SPKI** (`ssh-keyscan` output), so the `serves`
    edge can never originate from an SSH endpoint; docstring in
    `dependency.py` mentions TLS/SSH for `serves`. Minor doc/impl mismatch.

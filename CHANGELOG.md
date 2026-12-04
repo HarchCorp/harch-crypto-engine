@@ -1,5 +1,22 @@
 # Changelog — Harch CryptoMap Engine
 
+## 0.2.2 — 2026-12-05 (chantier 49: crv-only JWK classification)
+
+Coordinated with harch-cryptomap (TS KB mirrors the entries; dataset
+refreshed from this tag — zero drift: the demo fixtures contain no
+crv-only JWK). **Classification correctness only**: no schema change, no
+score drift on the demo dataset.
+
+- `harch_crypto/risk.py` — KB gains the JOSE/SEC2 curve names
+  (`p-256`, `p-384`, `p-521`, `secp256r1`, `prime256v1`, `secp256k1`,
+  `secp384r1`, `secp521r1`) as ec-family entries. A JWK with `crv` but no
+  `alg` is captured with the curve name as its algorithm
+  (`discovery.py` JOSE collector) — it used to fall to "unknown" and score
+  0, despite being a quantum-vulnerable public-key mechanism (finding 4).
+  With no key_size captured, no weak-key claim is made; the family, qv
+  flag and 2030 deadline now apply.
+- Tests: 87 unit (+1 curve-name vector covering all eight names).
+
 ## 0.2.1 — 2026-12-05 (chantier 46: reproducible output + dataset sync CI)
 
 Coordinated release with harch-cryptomap (dataset refreshed from this tag;

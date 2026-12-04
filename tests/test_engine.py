@@ -222,6 +222,27 @@ class TestDiscoveryPure(unittest.TestCase):
                                             algorithm="rsa")])
         self.assertEqual([a["algorithm"] for a in x], ["rsa", "sha1"])
 
+    def test_curve_only_jwk_classifies_as_ec(self):
+        """Chantier 49 / finding 4: a JWK with crv but no alg is captured
+        with the curve name as its algorithm — it must classify onto the ec
+        family (quantum-vulnerable), not score 0 as "unknown"."""
+        for name in ("P-256", "P-384", "P-521", "secp256r1", "prime256v1",
+                      "secp256k1", "secp384r1", "secp521r1"):
+            entry, key = risk.classify(dict(algorithm=name))
+            self.assertEqual(entry["family"], "ec", name)
+            self.assertTrue(entry["qv"], name)
+            self.assertEqual(entry["nist"], "deprecated_2030", name)
+        r = risk.score(dict(algorithm="P-256"), dict(sensitivity=3,
+                                                     horizon=2032,
+                                                     complexity=2))
+        self.assertTrue(any("quantum-vulnerable" in x for x in r["reasons"]))
+        self.assertEqual(r["deadline"], 2030)
+        self.assertGreater(r["score"], 0)
+        # no key_size captured for a crv-only JWK — no weak-key claim, but
+        # the mechanism is still flagged
+        self.assertFalse(any("below the accepted minimum" in x
+                             for x in r["reasons"]))
+
     def test_jwt_regex(self):
         m = discovery.JWT_RE.search("token eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.sig here")
         self.assertIsNotNone(m)

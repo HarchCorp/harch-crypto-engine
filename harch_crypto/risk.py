@@ -49,6 +49,19 @@ KB = {
     "x25519":                  dict(family="x25519", qv=True,  min_ok=256,  nist="deprecated_2030"),
     "x448":                    dict(family="x448",   qv=True,  min_ok=448,  nist="deprecated_2030"),
     "ed448":                   dict(family="ed25519", qv=True, min_ok=448,  nist="deprecated_2030"),
+    # Curve names (JOSE "crv", SEC2/OID names) — a JWK with crv but no alg is
+    # captured with the curve name as its algorithm (discovery, JOSE
+    # collector). Without these entries it fell to "unknown" and scored 0 —
+    # yet every one of these curves is a quantum-vulnerable public-key
+    # mechanism (chantier 49, engine finding 4). Same shape as "ec".
+    "p-256":                   dict(family="ec",     qv=True,  min_ok=256,  nist="deprecated_2030"),
+    "p-384":                   dict(family="ec",     qv=True,  min_ok=256,  nist="deprecated_2030"),
+    "p-521":                   dict(family="ec",     qv=True,  min_ok=256,  nist="deprecated_2030"),
+    "secp256r1":               dict(family="ec",     qv=True,  min_ok=256,  nist="deprecated_2030"),
+    "prime256v1":              dict(family="ec",     qv=True,  min_ok=256,  nist="deprecated_2030"),
+    "secp256k1":               dict(family="ec",     qv=True,  min_ok=256,  nist="deprecated_2030"),
+    "secp384r1":               dict(family="ec",     qv=True,  min_ok=256,  nist="deprecated_2030"),
+    "secp521r1":               dict(family="ec",     qv=True,  min_ok=256,  nist="deprecated_2030"),
     "sha2":                 dict(family="sha2",    qv=False, min_ok=0,    nist="ok"),
     "sha-256":              dict(family="sha2",    qv=False, min_ok=0,    nist="ok"),
     "aes":                  dict(family="aes",     qv=False, min_ok=128,  nist="ok"),
