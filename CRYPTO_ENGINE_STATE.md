@@ -2,11 +2,11 @@
 
 ## Status
 
-Healthy — pushed clean on `main` at 2a0a11b; **64/64 unit tests**, selftest 31/31, zero output-format drift; **tags `v0.1.0`/`v0.2.0` published (signed) + GitHub releases live**; **2026-12-05: coordinated classification alignment with cryptomap (roadmap rank 4)**. Last updated 2026-12-05.
+Healthy — clean on `main`; **86/86 unit tests**, selftest 31/31, zero score drift; tags `v0.1.0`/`v0.2.0`/**`v0.2.1`** published (signed) + GitHub releases live; **2026-12-05 (chantier 46): output made fully reproducible (canonical queue + canonical inventory order) and the dataset sync with harch-cryptomap is now machine-checked in CI on both sides**. Last updated 2026-12-05.
 
 ## What the project is
 
-`harch-crypto-engine` (v0.2.0) is the Cryptographic Intelligence engine of the
+`harch-crypto-engine` (v0.2.1) is the Cryptographic Intelligence engine of the
 HarchCorp ecosystem: a **stdlib-only** Python library + `harch-crypto` CLI
 (zero third-party dependencies — a security property, preserved) that (1)
 discovers cryptographic assets (X.509 certs/keys via `openssl`, live TLS via
@@ -39,17 +39,20 @@ runs parity tests — no output schema change is allowed without coordination.**
 - `lab/selftest.py` — 31-check full-pipeline test incl. live ephemeral TLS
   server; writes `qa/` evidence. `lab/export_demo.py` — canonical demo
   dataset (`lab://` portable locations) consumed by harch-cryptomap.
-- `tests/` — 62 unit tests (engine, dependency graph, CLI).
+  `lab/check_sync.py` — dataset-sync comparator (per-run noise declared,
+  exit 0/1/2/3) used by both repos' CI.
+- `tests/` — 86 unit tests (engine, dependency graph, CLI, check_sync).
 - `.github/workflows/ci.yml` — ubuntu-24.04, Python 3.9–3.12: `pip install .`
   → `python3 -m unittest discover -s tests -v` → `python3 lab/selftest.py` →
-  CLI smoke.
+  CLI smoke; plus the cross-repo `dataset-sync` job (clone harch-cryptomap,
+  fresh export, check_sync; exit 3 → notice).
 
 Pipeline: fixtures → `scan` (discovery) → `prioritize` (risk) →
 `build_graph` + `analyze_chains` → exports (report.json/graph.json/CBOM/MD).
 
 ## What works
 
-- Full unit suite **62/62** (`python3 -m unittest discover -s tests`).
+- Full unit suite **86/86** (`python3 -m unittest discover -s tests`).
 - Lab selftest **31/31** (`python3 lab/selftest.py`), including the v0.1.0
   score-baseline check (zero drift) and one check per edge type.
 - CLI: `version`, `scan`, `tls`, `graph`, `report` all run clean; user-input
@@ -65,7 +68,31 @@ Pipeline: fixtures → `scan` (discovery) → `prioritize` (risk) →
 
 Nothing broken at HEAD. Known gaps (ranked) below.
 
-## Work completed this session (2026-12-05)
+## Work completed this session (2026-12-05, chantier 46 — roadmap rank 5)
+
+1. **Determinism defects found and fixed** (they made any sync check
+   impossible — the export was environment-dependent):
+   - `risk.py _tiebreak`: equal scores kept input (= filesystem walk)
+   order — demo ranks 9/11 swapped between machines. Queue is now totally
+   ordered by (score desc, location, id).
+   - `discovery.canonical_order`: `scan()` and the demo export now emit the
+   inventory under (location, kind, algorithm, key_size, id) — independent
+   of dirent order. Verified cross-environment: two fresh working copies on
+   different paths produce identical exports modulo declared noise.
+2. **`lab/check_sync.py`** — the machine replacement of the manual
+   PROVENANCE convention: fresh export vs committed dataset, noise-normalized
+   (generated_at, expires, spki_sha256, spki-sha256 evidence), version-pin
+   aware (exit 3). 16 unit tests over the comparator.
+3. **CI `dataset-sync` job** on both repos (engine side: clone cryptomap,
+   export, check, exit-3-as-notice; cryptomap side: pin from the dataset's
+   own `engine` field, clone the engine tag, export, check).
+4. **v0.2.1 coordinated release**: version bump + CHANGELOG + tag + GitHub
+   release; harch-cryptomap dataset refreshed from this tag and TS port
+   mirrors `_tiebreak` (their suite re-run green).
+5. This state file updated. Evidence: `qa/selftest.json` (31/31), fresh
+   exports compared pairwise (exit 0) and cross-copy (exit 0).
+
+## Work completed in the previous session (2026-12-05)
 
 1. Release hygiene (roadmap rank 2): re-ran the full suite green (62/62
    unit, 31/31 selftest), then created, GPG-signed and pushed the annotated
@@ -118,11 +145,15 @@ signature from Vitalcheffe").
 
 ## Tests & verification (commands + results)
 
-- `python3 -m unittest discover -s tests` → **Ran 62 tests … OK** (was 38).
+- `python3 -m unittest discover -s tests` → **Ran 86 tests … OK** (was 62).
 - `python3 lab/selftest.py` → **31/31 checks passed**, `qa/selftest.json`
   rewritten (includes the v0.1.0 score baseline: zero drift).
 - `python3 lab/export_demo.py` → exit 0; `assets=16 quantum-vulnerable=13
-  weak-keys=2 already-pqc=1`; `nodes=34 edges=33 chains=9`.
+  weak-keys=2 already-pqc=1`; `nodes=34 edges=33 chains=9` (counts unchanged
+  by 0.2.1 — only ordering became canonical).
+- `python3 lab/check_sync.py <fresh> <fresh>` → exit 0 across independent
+  copies on different paths (cross-environment determinism evidence).
+- `git tag -v v0.2.1` → Good signature from Vitalcheffe.
 - Parity: `/home/z/my-project/scripts/agent3_parity.py` → **IDENTICAL**
   report.json/graph.json/inventory.json/cbom.json/register.json/report.md vs
   the pre-change baseline (mod per-run fixture noise).
@@ -134,11 +165,8 @@ signature from Vitalcheffe").
 
 ## Findings not yet fixed (ranked)
 
-1. ~~No git tags/releases exist~~ **DONE (2026-12-05)**: `v0.1.0` + `v0.2.0` tagged (signed) and released on GitHub. A `0.2.1` bump must still be coordinated with harch-cryptomap's parity tests before the `engine` metadata string moves.
-2. **Engine version coordination**: fixes are documented under CHANGELOG
-   "Unreleased" and the `engine` string stays `0.2.0` deliberately (moving it
-   could break harch-cryptomap parity assertions on report metadata). Next
-   coordinated release should decide 0.2.1 + tag.
+1. ~~No git tags/releases exist~~ **DONE**: `v0.1.0`, `v0.2.0`, `v0.2.1` tagged (signed) and released on GitHub.
+2. ~~Engine version coordination~~ **DONE (v0.2.1, chantier 46)**: dataset refreshed + TS port tie-break mirrored + parity green.
 3. **Public-key PEM files (SPKI) are not inventoried**: `openssl pkey -pubin`
    would collect them (kind `public-key`); skipped — new asset kind = output
    surface, needs a product decision.

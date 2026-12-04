@@ -40,7 +40,7 @@ import sys
 from datetime import datetime, timezone
 
 ENGINE_NAME = "harch-crypto-engine"
-ENGINE_VERSION = "0.2.0"
+ENGINE_VERSION = "0.2.1"
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -408,6 +408,25 @@ def to_cbom(assets, meta=None):
     }
 
 
+def _asset_sort_key(a):
+    """Total-order key for one inventory asset (all string-typed)."""
+    return (str(a.get("location", "")), str(a.get("kind", "")),
+            str(a.get("algorithm", "")), str(a.get("key_size", "")),
+            str(a.get("id", "")))
+
+
+def canonical_order(assets):
+    """Deterministic inventory order: (location, kind, algorithm, key_size, id).
+
+    Collector outputs follow filesystem walk order, which varies across
+    machines and runs — a reproducible export (and a diffable CLI inventory)
+    needs an order that only depends on asset content. Two assets sharing
+    every key field are interchangeable in output; their relative order keeps
+    the input order (stable sort).
+    """
+    return sorted(assets, key=_asset_sort_key)
+
+
 def scan(scope_paths, tls_targets=(), ssh_targets=()):
     """Run every file-based collector over the authorized scope paths."""
     assets = []
@@ -418,4 +437,4 @@ def scan(scope_paths, tls_targets=(), ssh_targets=()):
         assets += collect_tls(host, port)
     for host, port in ssh_targets:
         assets += collect_ssh(host, port)
-    return assets
+    return canonical_order(assets)

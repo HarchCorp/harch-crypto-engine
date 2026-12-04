@@ -29,3 +29,31 @@ jobs:
         run: |
           harch-crypto version
           harch-crypto scan --scope lab/ --out /tmp/inv.json && test -s /tmp/inv.json
+
+  dataset-sync:
+    name: cryptomap dataset sync (cross-repo check)
+    # Roadmap rank 5 / chantier 46: the demo dataset committed in
+    # harch-cryptomap/data/lab is produced by this engine — a fresh export
+    # must reproduce it, modulo the per-run noise declared in
+    # lab/check_sync.py. Catches both hand-edits and engine changes that
+    # silently alter the dataset the product ships.
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Clone harch-cryptomap (public repo, read-only)
+        run: git clone --depth 1 https://github.com/HarchCorp/harch-cryptomap /tmp/cryptomap
+      - name: Fresh demo export
+        run: python3 lab/export_demo.py
+      - name: Sync check vs committed dataset
+        run: |
+          set +e
+          python3 lab/check_sync.py lab/out/demo /tmp/cryptomap/data/lab
+          code=$?
+          if [ $code -eq 3 ]; then
+            echo "::notice::dataset pins a different engine version — refresh expected while a version bump travels between repos (harch-cryptomap: ./scripts/refresh_demo.sh)"
+            exit 0
+          fi
+          exit $code

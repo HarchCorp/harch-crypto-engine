@@ -169,6 +169,25 @@ class TestScore(unittest.TestCase):
         self.assertEqual(scores, sorted(scores, reverse=True))
         self.assertEqual([x["rank"] for x in q], [1, 2, 3])
 
+    def test_tie_break_is_canonical_not_input_order(self):
+        """Chantier 46: equal scores order by (location, id), never by input
+        order — the queue must not depend on filesystem scan order."""
+        def asset(loc):
+            return dict(algorithm="rsa", key_size=2048, location=loc)
+        reg = {"/a": dict(sensitivity=3, horizon=2032, complexity=2),
+               "/b": dict(sensitivity=3, horizon=2032, complexity=2)}
+        q_ab = risk.prioritize([asset("/a"), asset("/b")], reg)
+        q_ba = risk.prioritize([asset("/b"), asset("/a")], reg)
+        self.assertEqual([x["asset"]["location"] for x in q_ab], ["/a", "/b"])
+        self.assertEqual([x["asset"]["location"] for x in q_ba], ["/a", "/b"])
+        self.assertEqual([x["rank"] for x in q_ba], [1, 2])
+
+    def test_tie_break_falls_back_to_id_when_no_location(self):
+        a = dict(algorithm="rsa", key_size=2048, id="k2")
+        b = dict(algorithm="rsa", key_size=2048, id="k1")
+        q = risk.prioritize([a, b], {})
+        self.assertEqual([x["asset"]["id"] for x in q], ["k1", "k2"])
+
     def test_summarize(self):
         assets = [dict(algorithm="rsa", key_size=2048, location="/a"),
                   dict(algorithm="ml-kem", location="/b")]
@@ -181,6 +200,27 @@ class TestScore(unittest.TestCase):
 
 class TestDiscoveryPure(unittest.TestCase):
     """Pure-regex parts of discovery, no filesystem needed."""
+
+    def test_canonical_order_is_input_order_independent(self):
+        """Chantier 46: the inventory order must not depend on filesystem
+        walk order — (location, kind, algorithm, key_size, id) is a total
+        order over assets."""
+        def a(loc, kind="certificate", algo="rsa"):
+            return dict(location=loc, kind=kind, algorithm=algo)
+        assets_ab = [a("/b"), dict(location="/a", kind="private-key",
+                                   algorithm="ec"), a("/a")]
+        got = discovery.canonical_order(assets_ab)
+        locs = [(x["location"], x["kind"]) for x in got]
+        self.assertEqual(locs, [("/a", "certificate"), ("/a", "private-key"),
+                                ("/b", "certificate")])
+
+    def test_canonical_order_same_location_breaks_by_algorithm(self):
+        # legacy_gateway.js emits two source-reference assets (rsa, sha1)
+        x = discovery.canonical_order([dict(location="/f.js", kind="source-reference",
+                                             algorithm="sha1"),
+                                       dict(location="/f.js", kind="source-reference",
+                                            algorithm="rsa")])
+        self.assertEqual([a["algorithm"] for a in x], ["rsa", "sha1"])
 
     def test_jwt_regex(self):
         m = discovery.JWT_RE.search("token eyJhbGciOiJSUzI1NiJ9.eyJzdWIiOiJ4In0.sig here")

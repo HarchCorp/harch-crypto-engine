@@ -326,7 +326,8 @@ class DependencyGraphTestCase(unittest.TestCase):
         self.assertEqual(g1["chains"], g2["chains"])
         self.assertNotEqual(g1["generated_at"], g2["generated_at"])  # only variable
         self.assertEqual(g1["schema"], "harch-crypto-dependency-graph/1.0")
-        self.assertEqual(g1["engine"], "harch-crypto-engine/0.2.0")
+        self.assertEqual(g1["engine"], "%s/%s" % (discovery.ENGINE_NAME,
+                                                 discovery.ENGINE_VERSION))
         self.assertEqual(dependency.validate_graph(g1), [])
         keys = [(e["from"], e["to"], e["type"]) for e in g1["edges"]]
         self.assertEqual(keys, sorted(keys))

@@ -1,5 +1,37 @@
 # Changelog — Harch CryptoMap Engine
 
+## 0.2.1 — 2026-12-05 (chantier 46: reproducible output + dataset sync CI)
+
+Coordinated release with harch-cryptomap (dataset refreshed from this tag;
+TS port mirrors the tie-break). **No schema change**: same
+`harch-crypto-dependency-graph/1.0`, same report keys, zero score drift —
+the queue and the inventory array are now canonically ORDERED instead of
+filesystem-ordered. Scores, reasons, node/edge sets and chains are
+unchanged; only the position of tied items and of the assets array moves.
+
+- `harch_crypto/risk.py` — deterministic queue: equal scores now break by
+  `(location, id)` instead of keeping input order. Python's stable sort
+  silently preserved the filesystem walk order across tie groups, so
+  ranks 9/11 of the demo report could swap between machines — a
+  "reproducible risk engine" must not depend on dirent order. `_tiebreak`
+  is mirrored in harch-cryptomap `src/lib/risk.ts` (parity re-verified).
+- `harch_crypto/discovery.py` — `scan()` (and `export_demo.py`) return
+  assets under a canonical order `(location, kind, algorithm, key_size,
+  id)`; the inventory.json / CBOM arrays are environment-independent and
+  diffable.
+- `lab/check_sync.py` (new) — machine check that a fresh export reproduces
+  the dataset committed in harch-cryptomap `data/lab/`, modulo the declared
+  per-run noise (`generated_at`, `expires`, `spki_sha256`, `spki-sha256:`
+  evidence prefixes). Exit 0 sync / 1 divergence / 2 unreadable / 3 engine
+  version pin mismatch. Replaces the manual PROVENANCE convention
+  (roadmap rank 5).
+- CI — new `dataset-sync` job: clones harch-cryptomap (public), runs a
+  fresh export, runs the sync check; a version-pin mismatch (exit 3) is a
+  notice, not a failure — the refresh is expected while a bump travels
+  between repos.
+- Tests: 86 unit tests (tie-break vectors, canonical order vectors,
+  check_sync comparator suite).
+
 ## Unreleased — 2026-12-05 (on top of 0.2.0)
 
 - `harch_crypto/risk.py` — classification alignment (coordinated with

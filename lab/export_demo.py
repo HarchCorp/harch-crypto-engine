@@ -24,8 +24,13 @@ the demo dataset (a deliberate v0.2 addition; it scores 81 with the default
 register context).
 
 Deterministic content: fixtures are regenerated, scanned, prioritized and
-exported by the engine itself. The only variable field is generated_at (plus
-the ephemeral-port fallback noted below when 18443 is busy).
+exported by the engine itself — under a canonical order (assets sorted by
+location/kind/algorithm, priorities tie-broken by location), so the output
+no longer depends on filesystem walk order. The variable fields are
+generated_at, expires and spki_sha256 (fixture keys are re-issued every
+run), plus the spki-sha256 evidence prefix in graph edges — exactly the
+noise lab/check_sync.py ignores when comparing against the committed
+dataset.
 """
 import http.server
 import json
@@ -97,7 +102,10 @@ def main():
     gen_fixtures.main()
     assets = discovery.scan([FIXTURES])
     tls_asset = collect_demo_tls_endpoint()
-    assets = assets + [tls_asset]
+    # the live TLS asset joins the file-collected assets under the same
+    # canonical order (scan() already returns canonically ordered assets;
+    # the append here must not break that invariant)
+    assets = discovery.canonical_order(assets + [tls_asset])
     register = json.load(open(os.path.join(FIXTURES, "assets_register.json")))
 
     # portable rewrite for both assets and register keys

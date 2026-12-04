@@ -7,7 +7,9 @@ DEFENSIVE ONLY: it classifies published properties of algorithms; it never
 attempts to break, stress or weaken anything.
 
 Determinism: the score is a pure function of (asset, context) — same input,
-same output, weights fixed below. Reproducible by design (criterion #3).
+same output, weights fixed below. Reproducible by design (criterion #3). The
+queue is totally ordered too: equal scores break by (location, id) so the
+output never depends on filesystem scan order (see _tiebreak).
 
 Sources for the knowledge base (publications, not claims):
   - NIST IR 8547 (final, 2026-10-27): quantum-vulnerable public-key algorithms
@@ -164,6 +166,19 @@ def score(asset, ctx):
     return dict(score=s, deadline=deadline, reasons=reasons)
 
 
+def _tiebreak(item):
+    """Canonical total order for equal scores.
+
+    Python's sort is stable, so equal scores keep the *input* order — and the
+    input order comes from filesystem discovery, which varies across machines
+    and runs. A reproducible queue (the engine's criterion #3) needs a total
+    order that does not depend on it: score desc, then asset location asc,
+    then asset id asc.
+    """
+    a = item["asset"]
+    return (-item["score"], str(a.get("location", "")), str(a.get("id", "")))
+
+
 def prioritize(assets, register):
     """register: {location or asset-id -> ctx}. Returns ordered queue."""
     out = []
@@ -171,7 +186,7 @@ def prioritize(assets, register):
         ctx = register.get(a.get("location"), register.get(a.get("id"), {}))
         r = score(a, ctx)
         out.append(dict(rank=0, asset=a, ctx=ctx, **r))
-    out.sort(key=lambda x: -x["score"])
+    out.sort(key=_tiebreak)
     for i, item in enumerate(out, 1):
         item["rank"] = i
     return out
