@@ -87,9 +87,16 @@ def classify(asset):
         if key in KB:
             return KB[key], key
     # families by prefix
-    for prefix in ("rsa", "ec", "ed25519", "dilithium", "ml-", "sha1", "sha-1"):
+    # (alignement coordonné 2026-12-05, roadmap rank 4 : les noms PQC
+    #  paramétrés doivent rejoindre leur famille — ml-kem-768 → ml-kem,
+    #  ml-dsa-65 → ml-dsa, slh-dsa-sha2-256s → slh-dsa — au lieu de
+    #  tomber sur « unknown » parce que la clé de préfixe « ml- »
+    #  n'existe pas dans la KB ; identique dans harch-cryptomap risk.ts.)
+    for prefix in ("rsa", "ec", "ed25519", "dilithium", "ml-", "slh-dsa", "sha1", "sha-1"):
         if algo.startswith(prefix):
             fam = {"dilithium": "ml-dsa", "sha-1": "sha1"}.get(prefix, prefix)
+            if prefix == "ml-":
+                fam = "-".join(algo.split("-")[:2])
             return KB.get(fam, dict(family=algo, qv=False, min_ok=0, nist="unknown")), fam
     return None, algo
 

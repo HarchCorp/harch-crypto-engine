@@ -1,5 +1,19 @@
 # Changelog — Harch CryptoMap Engine
 
+## Unreleased — 2026-12-05 (on top of 0.2.0)
+
+- `harch_crypto/risk.py` — classification alignment (coordinated with
+  harch-cryptomap, roadmap rank 4): parameterized PQC names now resolve to
+  their family — `ml-kem-768` → ml-kem, `ml-dsa-65` → ml-dsa, and
+  `slh-dsa-sha2-256s` → slh-dsa via a new `slh-dsa` prefix — instead of
+  falling to "unknown" (the bare `ml-` prefix key never existed in the KB).
+  Identical change in harch-cryptomap `src/lib/risk.ts` + parity vectors on
+  both sides. Zero score drift: the demo dataset contains no parameterized
+  names (fresh export verified identical to the committed cryptomap dataset
+  modulo per-run fixture noise: expires, SPKI fingerprints, tie order,
+  generated_at). Hybrid TLS group names (X25519MLKEM768) stay unclassified —
+  that is a transport-layer decision, not a KB family. +2 unit tests (64).
+
 ## Unreleased — 2026-12-04 (on top of 0.2.0)
 
 Correctness and CLI robustness fixes. **No output format change of any

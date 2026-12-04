@@ -46,6 +46,30 @@ class TestClassify(unittest.TestCase):
         entry, key = risk.classify(dict(algorithm="totally-new-scheme"))
         self.assertIsNone(entry)
 
+    def test_parameterized_pqc_names_resolve_to_families(self):
+        # alignement coordonné 2026-12-05 (roadmap rank 4) : ml-kem-768 /
+        # ml-dsa-65 / slh-dsa-sha2-256s doivent rejoindre leur famille PQC
+        # (pqc_standard) au lieu de tomber sur « unknown » — et rester
+        # identiques au port TS de harch-cryptomap (vecteurs de parité).
+        vectors = [
+            ("ml-kem-768", "ml-kem"), ("ml-kem-1024", "ml-kem"),
+            ("ml-dsa-65", "ml-dsa"), ("ml-dsa-87", "ml-dsa"),
+            ("slh-dsa-sha2-256s", "slh-dsa"), ("slh-dsa-shake-128s", "slh-dsa"),
+        ]
+        for name, family in vectors:
+            entry, key = risk.classify(dict(algorithm=name))
+            self.assertIsNotNone(entry, name)
+            self.assertEqual(entry["family"], family, name)
+            self.assertEqual(entry["nist"], "pqc_standard", name)
+            self.assertFalse(entry["qv"], name)
+
+    def test_hybrid_tls_group_name_stays_unclassified(self):
+        # X25519MLKEM768 (groupe TLS hybride, sans séparateur) : aucune
+        # famille préfixe ne s'applique — décision de couche transport,
+        # pas une famille de KB. L'engine reste « unknown » dessus.
+        entry, key = risk.classify(dict(algorithm="x25519mlkem768"))
+        self.assertTrue(entry is None or entry["nist"] == "unknown")
+
 
 class TestScore(unittest.TestCase):
     def test_pqc_scores_zero(self):

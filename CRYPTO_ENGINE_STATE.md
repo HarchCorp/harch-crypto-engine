@@ -2,7 +2,7 @@
 
 ## Status
 
-Healthy — pushed clean on `main` at 2a0a11b; 62/62 unit tests, selftest 31/31, zero output-format drift; **tags `v0.1.0`/`v0.2.0` published (signed) + GitHub releases live**. Last updated 2026-12-05.
+Healthy — pushed clean on `main` at 2a0a11b; **64/64 unit tests**, selftest 31/31, zero output-format drift; **tags `v0.1.0`/`v0.2.0` published (signed) + GitHub releases live**; **2026-12-05: coordinated classification alignment with cryptomap (roadmap rank 4)**. Last updated 2026-12-05.
 
 ## What the project is
 
@@ -75,7 +75,17 @@ Nothing broken at HEAD. Known gaps (ranked) below.
    until the next coordinated bump). `git tag -v` → "Good signature from
    Vitalcheffe" on both. A `0.2.1` bump remains coordinated with
    harch-cryptomap's parity tests (unchanged plan).
-2. This state file updated.
+2. **Classification alignment (roadmap rank 4, coordinated with
+   harch-cryptomap)**: parameterized PQC names resolve to their family
+   (`ml-kem-768` → ml-kem, `ml-dsa-65` → ml-dsa, `slh-dsa-sha2-256s` →
+   slh-dsa via the new `slh-dsa` prefix) instead of "unknown" — the bare
+   `ml-` prefix key never existed in the KB. Identical change in cryptomap's
+   `src/lib/risk.ts`, vectors on both sides. Verified: 64/64 unit tests,
+   selftest 31/31, fresh `lab/export_demo.py` **identical to cryptomap's
+   committed dataset modulo per-run noise** (expires, SPKI, tie order,
+   generated_at — comparison normalized and deterministic). Cryptomap: 37/37
+   vitest, tsc clean, eslint clean.
+3. This state file updated.
 
 ## Work completed in the previous session (2026-12-04)
 

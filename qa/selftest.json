@@ -10,22 +10,22 @@
   {
    "name": "inventory: RSA-1024 certificate detected",
    "ok": true,
-   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem', 'algorithm': 'rsaEncryptio"
+   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem', 'algorithm': 'rsaEncryptio"
   },
   {
    "name": "inventory: RSA-2048 certificate detected",
    "ok": true,
-   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem', 'algorithm': 'rsaEncryption', 'key"
+   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem', 'algorithm': 'rsaEncryption', 'key"
   },
   {
    "name": "inventory: ECDSA P-256 certificate detected",
    "ok": true,
-   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem', 'algorithm': 'id-ecPublicKey', 'ke"
+   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem', 'algorithm': 'id-ecPublicKey', 'ke"
   },
   {
    "name": "inventory: lab root CA certificate (RSA-3072) detected",
    "ok": true,
-   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem', 'algorithm': 'rsaEncryption', 'ke"
+   "detail": "{'kind': 'certificate', 'location': '/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/ca_root_rsa3072.pem', 'algorithm': 'rsaEncryption', 'ke"
   },
   {
    "name": "inventory: private keys detected",
@@ -35,17 +35,17 @@
   {
    "name": "inventory: JWT RS256 detected",
    "ok": true,
-   "detail": "[{'kind': 'jwt', 'location': '/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/tokens/session_rs256.json', 'algorithm': 'RS256', 'key_id': 'lab-rsa"
+   "detail": "[{'kind': 'jwt', 'location': '/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/tokens/session_rs256.json', 'algorithm': 'RS256', 'key_id': 'lab-rsa"
   },
   {
    "name": "inventory: JWT HS256 detected",
    "ok": true,
-   "detail": "[{'kind': 'jwt', 'location': '/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/tokens/session_rs256.json', 'algorithm': 'RS256', 'key_id': 'lab-rsa"
+   "detail": "[{'kind': 'jwt', 'location': '/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/tokens/session_rs256.json', 'algorithm': 'RS256', 'key_id': 'lab-rsa"
   },
   {
    "name": "inventory: EC JWK detected",
    "ok": true,
-   "detail": "[{'kind': 'jwk', 'location': '/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/tokens/keys_jwk.json', 'algorithm': 'ES256', 'key_type': 'EC', 'sour"
+   "detail": "[{'kind': 'jwk', 'location': '/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/tokens/keys_jwk.json', 'algorithm': 'ES256', 'key_type': 'EC', 'sour"
   },
   {
    "name": "inventory: source references (rsa, sha1, ml-kem)",
@@ -55,7 +55,7 @@
   {
    "name": "inventory: live TLS endpoint (cert + protocol + cipher)",
    "ok": true,
-   "detail": "{'kind': 'tls-endpoint', 'location': '127.0.0.1:35317', 'algorithm': 'rsaEncryption', 'key_size': 2048, 'signature': 'sha256WithRSAEncryption', 'protocol': 'TLS"
+   "detail": "{'kind': 'tls-endpoint', 'location': '127.0.0.1:35213', 'algorithm': 'rsaEncryption', 'key_size': 2048, 'signature': 'sha256WithRSAEncryption', 'protocol': 'TLS"
   },
   {
    "name": "risk: reproducible (two identical passes)",
@@ -65,12 +65,12 @@
   {
    "name": "risk: the legacy gateway (RSA-1024/SHA-1, high sensitivity) ranks first",
    "ok": true,
-   "detail": "[('/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem', 132), ('/home/z/my-project/repos/harch-crypto-engine/lab/out"
+   "detail": "[('/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem', 132), ('/home/z/my-project/harch/harch-crypto-engine/lab/out"
   },
   {
    "name": "risk: the ML-KEM pilot is ranked with no migration pressure",
    "ok": true,
-   "detail": "[('/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/src/pqc_pilot.go', 0)]"
+   "detail": "[('/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/src/pqc_pilot.go', 0)]"
   },
   {
    "name": "risk: every prioritized item carries its justifications",
@@ -90,17 +90,17 @@
   {
    "name": "graph: issued_by edges — RSA leaves -> lab root CA (issuer DN match)",
    "ok": true,
-   "detail": "[{'from': 'asset:/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem', 'to': 'asset:/home/z/my-project/repos/harch-cr"
+   "detail": "[{'from': 'asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/legacy_payment_rsa1024.pem', 'to': 'asset:/home/z/my-project/harch/harch-cr"
   },
   {
    "name": "graph: key_match edge — portal certificate -> portal private key (SPKI)",
    "ok": true,
-   "detail": "[{'from': 'asset:/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem', 'to': 'asset:/home/z/my-project/repos/harch-crypto-eng"
+   "detail": "[{'from': 'asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/api_ecdsa_p256.pem', 'to': 'asset:/home/z/my-project/harch/harch-crypto-eng"
   },
   {
    "name": "graph: serves edge — ephemeral TLS endpoint -> certificate it presents",
    "ok": true,
-   "detail": "[{'from': 'asset:127.0.0.1:35317', 'to': 'asset:/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem', 'type': 'serves', 'evid"
+   "detail": "[{'from': 'asset:127.0.0.1:35213', 'to': 'asset:/home/z/my-project/harch/harch-crypto-engine/lab/out/fixtures/certs/portal_rsa2048.pem', 'type': 'serves', 'evid"
   },
   {
    "name": "graph: protects edges — every register system protects its asset(s)",
