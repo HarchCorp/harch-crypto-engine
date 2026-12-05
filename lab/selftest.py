@@ -35,9 +35,22 @@ def check(name, ok, detail=""):
     print(("  PASS " if ok else "  FAIL ") + name + ("  — " + str(detail)[:80] if detail else ""))
 
 
+class _QuietHTTPServer(http.server.HTTPServer):
+    """Ephemeral-server noise fix (engine finding 6): the probe disconnects
+    right after the handshake and socketserver would print a BrokenPipeError
+    traceback to stderr on every run — that is the probe's normal exit, not
+    an error."""
+
+    def handle_error(self, request, client_address):
+        exc = sys.exc_info()[1]
+        if isinstance(exc, BrokenPipeError):
+            return
+        super().handle_error(request, client_address)
+
+
 def start_tls_server(certfile, keyfile, port=0):
     """Ephemeral TLS server serving one page; returns (port, shutdown)."""
-    httpd = http.server.HTTPServer(("127.0.0.1", port), http.server.SimpleHTTPRequestHandler)
+    httpd = _QuietHTTPServer(("127.0.0.1", port), http.server.SimpleHTTPRequestHandler)
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     ctx.load_cert_chain(certfile, keyfile)
     httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True)

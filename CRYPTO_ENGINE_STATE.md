@@ -2,15 +2,17 @@
 
 ## Status
 
-Healthy — clean on `main`; **87/87 unit tests**, selftest 31/31, zero score drift on the demo dataset; tags `v0.1.0`/`v0.2.0`/`v0.2.1`/**`v0.2.2`** published (signed) + GitHub releases live; dataset sync machine-enforced with harch-cryptomap on both sides (chantier 46). **2026-12-05 (chantier 49): crv-only JWK names classify onto the ec family — a P-256 JWK no longer scores 0 as "unknown".** Last updated 2026-12-05.
+Healthy — clean on `main`; **104/104 unit tests**, selftest 34/34, demo dataset refreshed from the released tag; tags `v0.1.0`/`v0.2.0`/`v0.2.1`/`v0.2.2`/**`v0.2.3`** published (signed) + GitHub releases live; dataset sync machine-enforced with harch-cryptomap on both sides (chantier 46). **2026-12-05 (chantier 49): crv-only JWK names classify onto the ec family. 2026-12-06 (chantier 53): published public keys enter the inventory (new `public-key` kind: PEM SPKI + OpenSSH .pub) and SSH host keys carry exact size + SPKI fingerprint from the wire — `serves` edges can now originate from SSH; roadmap rank 10 fully closed; `pyproject.toml` versioning defect fixed (was still 0.2.0).** Last updated 2026-12-06.
 
 ## What the project is
 
-`harch-crypto-engine` (v0.2.2) is the Cryptographic Intelligence engine of the
+`harch-crypto-engine` (v0.2.3) is the Cryptographic Intelligence engine of the
 HarchCorp ecosystem: a **stdlib-only** Python library + `harch-crypto` CLI
 (zero third-party dependencies — a security property, preserved) that (1)
 discovers cryptographic assets (X.509 certs/keys via `openssl`, live TLS via
-stdlib `ssl`, SSH host keys, JOSE artefacts, source references), (2) scores
+stdlib `ssl`, SSH host keys, JOSE artefacts, source references, **published
+public keys — PEM SPKI and OpenSSH-format `.pub` lines — via
+`harch_crypto/spki.py` since v0.2.3**), (2) scores
 post-quantum migration risk against NIST IR 8547 (public-key deprecation
 after 2030, disallowance after 2035) with fixed documented weights, (3)
 builds a system dependency graph (schema `harch-crypto-dependency-graph/1.0`,
@@ -22,7 +24,13 @@ runs parity tests — no output schema change is allowed without coordination.**
 ## Architecture map
 
 - `harch_crypto/discovery.py` — collectors + `norm_dn` DN normalization + SPKI
-  SHA-256 fingerprints (openssl subprocess, read-only) + `to_cbom`.
+  SHA-256 fingerprints (openssl subprocess, read-only) + `to_cbom`. The
+  certfile collector also collects PUBLIC keys (kind `public-key`) and the SSH
+  collector derives exact sizes + SPKI fingerprints from the wire format.
+- `harch_crypto/spki.py` (v0.2.3) — SSH wire format → SPKI DER (RFC
+  4251/4253/5656/8709; ssh-rsa, ssh-dss, ssh-ed25519, ecdsa-sha2-nistp*) and
+  SPKI DER → published properties; every parse failure returns None (never an
+  invented fingerprint); oracle-tested against openssl byte-for-byte.
 - `harch_crypto/risk.py` — knowledge base `KB` (algorithm -> family / qv /
   min_ok / NIST class), `NIST_DATES`, fixed weights, `classify` → `score` →
   `prioritize` → `summarize` (pure, deterministic).
@@ -154,18 +162,38 @@ Nothing broken at HEAD. Known gaps (ranked) below.
 All three pushed to `origin/main` (41c80de..7f12401), GPG-signed ("Good
 signature from Vitalcheffe").
 
-## Tests & verification (commands + results)
+## Tests & verification (commands + results) — chantier 53 session (2026-12-06)
 
-- `python3 -m unittest discover -s tests` → **Ran 87 tests … OK** (86 + 1 curve-name vector).
-- `python3 lab/selftest.py` → **31/31 checks passed**, `qa/selftest.json`
-  rewritten (includes the v0.1.0 score baseline: zero drift).
-- `python3 lab/export_demo.py` → exit 0; `assets=16 quantum-vulnerable=13
-  weak-keys=2 already-pqc=1`; `nodes=34 edges=33 chains=9` (counts unchanged
-  by 0.2.1 — only ordering became canonical).
+- `python3 -m unittest discover -s tests` → **Ran 104 tests … OK** (87 + 17:
+  oracle vectors per supported SSH key type, malformed-input guards,
+  collectors, graph triangle, serves-from-SSH, case-insensitive KB).
+- Oracle standard: every `spki.from_ssh_wire` fingerprint must equal
+  `openssl pkey -pubin -outform DER`'s SHA-256 of the same key — two
+  independent implementations agreeing byte-for-byte.
+- `python3 lab/selftest.py` → **34/34 checks passed** (31 + 3: key_match
+  triangle on real SPKI evidence, deploy key classified, EC public key
+  classified via the case-insensitive fallback); `qa/selftest.json`
+  rewritten; **stderr now empty** (finding 6 closed).
+- `python3 lab/export_demo.py` → exit 0; `assets=19 quantum-vulnerable=16
+  weak-keys=2 already-pqc=1`; `nodes=39 edges=43 chains=10`.
+- Dataset refresh to harch-cryptomap: `bash scripts/refresh_demo.sh` → vitest
+  **44/44 on the refreshed dataset** (parity incl. the three public-key
+  assets); dataset pins `harch-crypto-engine/0.2.3`.
+- `git tag -v v0.2.3` → Good signature from Vitalcheffe; GitHub release
+  published (API) at
+  https://github.com/HarchCorp/harch-crypto-engine/releases/tag/v0.2.3.
+- `git push origin main v0.2.3` → da3f4f9..3c9c26f.
+
+## Previous session evidence (chantier 49, 2026-12-05)
+
+- `python3 -m unittest discover -s tests` → Ran 87 tests … OK.
+- `python3 lab/selftest.py` → 31/31 checks passed.
+- `python3 lab/export_demo.py` → exit 0; assets=16 quantum-vulnerable=13
+  weak-keys=2 already-pqc=1; nodes=34 edges=33 chains=9.
 - `python3 lab/check_sync.py <fresh> <fresh>` → exit 0 across independent
   copies on different paths (cross-environment determinism evidence).
 - `git tag -v v0.2.1` → Good signature from Vitalcheffe.
-- Parity: `/home/z/my-project/scripts/agent3_parity.py` → **IDENTICAL**
+- Parity: `/home/z/my-project/scripts/agent3_parity.py` → IDENTICAL
   report.json/graph.json/inventory.json/cbom.json/register.json/report.md vs
   the pre-change baseline (mod per-run fixture noise).
 - Audit probes: `/home/z/my-project/scripts/agent3_audit.py` — all 5 failure
@@ -178,16 +206,22 @@ signature from Vitalcheffe").
 
 1. ~~No git tags/releases exist~~ **DONE**: `v0.1.0`, `v0.2.0`, `v0.2.1` tagged (signed) and released on GitHub.
 2. ~~Engine version coordination~~ **DONE (v0.2.1, chantier 46)**: dataset refreshed + TS port tie-break mirrored + parity green.
-3. **Public-key PEM files (SPKI) are not inventoried**: `openssl pkey -pubin`
-   would collect them (kind `public-key`); skipped — new asset kind = output
-   surface, needs a product decision.
+3. ~~Public-key PEM files (SPKI) are not inventoried~~ **DONE (chantier 53,
+   v0.2.3)**: kind `public-key` — PEM SubjectPublicKeyInfo (openssl `-pubin`,
+   properties read from the DER by `spki.py`) AND OpenSSH one-line `.pub`
+   files (wire format). Private-key probes now require the `Private-Key:`
+   header (rsa/ec/dsa also read public PEMs and would mislabel them).
 4. ~~JWKs with `crv` but no `alg`~~ **DONE (chantier 49, v0.2.2)**: curve names are ec-family KB entries on both sides.
 5. **SSH host keys carry no SPKI** (`ssh-keyscan` output), so the `serves`
    edge can never originate from an SSH endpoint; docstring in
    `dependency.py` mentions TLS/SSH for `serves`. Minor doc/impl mismatch.
-6. **`export_demo.py`/`selftest.py` ephemeral TLS servers print a
-   `BrokenPipeError` traceback to stderr** when the probe disconnects
-   (harmless; `socketserver` default error handler). Cosmetic; lab-only.
+   → **DONE (chantier 53, v0.2.3)**: `spki.py` parses the wire format; each
+   recognized key carries exact size + SPKI SHA-256; `serves` from SSH is
+   real (oracle-tested); unknown types stay fingerprint-less by design.
+6. ~~`export_demo.py`/`selftest.py` ephemeral TLS servers print a
+   `BrokenPipeError` traceback to stderr~~ **DONE (chantier 53)**: both lab
+   servers use a `_QuietHTTPServer` whose `handle_error` treats the probe's
+   post-handshake disconnect as normal exit; stderr is empty on both runs.
 7. **MD2/MD4** signature hashes are not in the KB (only MD5). Rare; can be
    added with the same pattern if ever seen in the field.
 8. `_not_after_epoch` relies on the C locale for `%b` month parsing (true on
@@ -204,12 +238,17 @@ signature from Vitalcheffe").
 
 ## Exact next steps (ranked)
 
-1. ~~Tag v0.2.0/v0.1.0~~ done (2026-12-05); decide the `0.2.1` version bump in a coordinated release with harch-cryptomap (their parity tests pin the `engine` metadata string).
-2. Composite classification alignment (roadmap rank 4): `classify("ml-kem-768")` diverges from cryptomap's TS KB — fix both KBs together + parity vectors.
-3. Product decision + implementation for public-key (SPKI) PEM collection
-   and crv-only JWK classification (both change asset shapes → additive +
-   coordinated with harch-cryptomap).
-4. Add SPKI evidence for SSH endpoints (derive from the ssh-keyscan base64
-   blob) if the product wants `serves` edges from SSH.
-5. Silence the lab TLS server's BrokenPipe noise (override `handle_error`).
+1. ~~Tag v0.2.0/v0.1.0~~ done (2026-12-05); v0.2.1/v0.2.2/v0.2.3 coordinated
+   releases shipped (2026-12-05/06).
+2. ~~Composite classification alignment (roadmap rank 4)~~ done (2026-12-05).
+3. ~~Public-key (SPKI) collection~~ **DONE (chantier 53, v0.2.3)** — product
+   decision taken as design-owner (precedent: chantier 51): published
+   public keys are inventoried evidence, not a new product surface; the
+   graph-contract extension is additive and recorded in harch-crypto-docs
+   ADR-E007; coordinated dataset refresh shipped in the same window.
+4. ~~SPKI evidence for SSH endpoints~~ **DONE (chantier 53, v0.2.3)** —
+   `serves` edges from SSH are real and oracle-tested.
+5. ~~Silence the lab TLS server's BrokenPipe noise~~ **DONE (chantier 53)** —
+   `_QuietHTTPServer` in both lab tools; verified empty stderr.
 6. Optional: extend `_not_after_epoch` with a locale-independent month map.
+7. MD2/MD4 KB entries — only if ever observed in the field.

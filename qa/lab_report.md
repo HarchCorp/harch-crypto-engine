@@ -2,7 +2,7 @@
 
 _harch-crypto-engine v0.2.3 — defensive discovery. This document is generated from a scoped inventory; it contains no claim about breaking, stressing or weakening any cryptographic mechanism._
 
-**Generated:** 2026-12-05 19:52 UTC  
+**Generated:** 2026-12-05 19:59 UTC  
 **Scope:** laboratory fixtures  
 **Method:** NIST IR 8547 timeline (deprecation after 2030, disallowance after 2035); priorities computed by the documented, reproducible risk engine.
 
@@ -35,7 +35,7 @@ The estate depends on public-key mechanisms that NIST IR 8547 deprecates after 2
 | 12 | private-key | rsa | 3072 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/ca_r` |
 | 13 | private-key | rsa | 2048 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/port` |
 | 14 | jwk | ES256 | — | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/tokens/key` |
-| 15 | tls-endpoint | rsaEncryption | 2048 | `127.0.0.1:35907` |
+| 15 | tls-endpoint | rsaEncryption | 2048 | `127.0.0.1:45633` |
 | 16 | certificate | id-ecPublicKey | 256 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/certs/api_` |
 | 17 | public-key | id-ecPublicKey | 256 | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/pubkeys/ap` |
 | 18 | jwt | HS256 | — | `/home/z/my-project/repos/harch-crypto-engine/lab/out/fixtures/tokens/leg` |
@@ -61,7 +61,7 @@ Score and deadline are computed by the documented risk engine (weights fixed in 
 | 12 | 81 | 2030 | rsa `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
 | 13 | 81 | 2030 | rsa `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
 | 14 | 81 | 2030 | ES256 `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
-| 15 | 81 | 2030 | rsaEncryption `127.0.0.1:35907` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
+| 15 | 81 | 2030 | rsaEncryption `127.0.0.1:45633` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
 | 16 | 56 | 2030 | id-ecPublicKey `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
 | 17 | 56 | 2030 | id-ecPublicKey `/home/z/my-project/repos/harch-crypto-engine/lab` | quantum-vulnerable public-key mechanism (Shor) — deprecated after 2030, disallowed after 2 |
 | 18 | 20 | 2035 | HS256 `/home/z/my-project/repos/harch-crypto-engine/lab` | replacement complexity tier 2/3 — longer work starts earlier |
