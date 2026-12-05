@@ -24,10 +24,16 @@ application is built against it):
   edges (direction: "X depends on Y")
     protects        system -> asset        evidence: asset-register
     key_match       cert -> private key    evidence: spki-sha256:<12 hex>
+                    cert -> public key     (same fingerprint; the certificate
+                    public key -> private    publishes that public half, the
+                    key                      public half belongs to that key)
     issued_by       cert -> cert (in the  evidence: issuer-dn-match
                     inventory, never an
                     invented CA node)
-    serves          tls-endpoint -> cert   evidence: spki-sha256:<12 hex>
+    serves          tls-endpoint -> cert  evidence: spki-sha256:<12 hex>
+                    ssh-host-key -> cert  (v0.2.3: SSH host keys carry their
+                                            SPKI fingerprint from the wire
+                                            format — see harch_crypto/spki.py)
     uses_algorithm  asset -> algorithm     evidence: inventory
   chains — one per (system, quantum-vulnerable algorithm) pair reachable via
   directed edges: trigger "quantum-deprecation", deadline from the risk
@@ -46,6 +52,7 @@ import os
 import re
 from datetime import datetime, timezone
 
+from . import spki
 from .discovery import (  # noqa: F401 — same package, shared openssl pattern
     ENGINE_NAME, ENGINE_VERSION, _openssl, norm_dn, spki_sha256_from_pem,
     spki_sha256_from_private_pem,
@@ -61,11 +68,13 @@ CHAIN_TRIGGER = "quantum-deprecation"
 # ---------------------------------------------------------------------------
 
 def file_spki_fingerprint(path):
-    """SPKI SHA-256 hex fingerprint of a certificate or private-key file.
+    """SPKI SHA-256 hex fingerprint of a key-material file.
 
-    Tries the certificate path first (`x509 -pubkey`), then the private-key
-    path (`pkey -pubout`). Returns None when openssl cannot parse the file —
-    absence of evidence, never an invented fingerprint.
+    Tries, in order: the certificate path (`x509 -pubkey`), the private-key
+    path (`pkey -pubout`), the public-key path (`pkey -pubin`, a PEM
+    SubjectPublicKeyInfo), and one OpenSSH public-key line (`spki.py`).
+    Returns None when nothing parses — absence of evidence, never an
+    invented fingerprint.
     """
     try:
         with open(path, "rb") as f:
@@ -75,7 +84,20 @@ def file_spki_fingerprint(path):
     fp = spki_sha256_from_pem(raw)
     if fp:
         return fp
-    return spki_sha256_from_private_pem(raw)
+    fp = spki_sha256_from_private_pem(raw)
+    if fp:
+        return fp
+    pub_der = _openssl_bytes(["pkey", "-pubin", "-outform", "DER"], raw)
+    if pub_der:
+        fp = spki.spki_sha256_from_der(pub_der)
+        if fp:
+            return fp
+    if raw and not raw.lstrip().startswith(b"-----"):
+        props = spki.from_openssh_line(
+            raw.decode("utf-8", "replace").strip().splitlines()[0])
+        if props:
+            return props["spki_sha256"]
+    return None
 
 
 def file_issuer_dn(path):
@@ -205,6 +227,7 @@ def build_graph(inventory, register):
 
     certs = [(n, a) for n, a in asset_nodes if a.get("kind") == "certificate"]
     keys = [(n, a) for n, a in asset_nodes if a.get("kind") == "private-key"]
+    pubs = [(n, a) for n, a in asset_nodes if a.get("kind") == "public-key"]
     endpoints = [(n, a) for n, a in asset_nodes
                  if a.get("kind") in ("tls-endpoint", "ssh-host-key")]
 
@@ -224,6 +247,7 @@ def build_graph(inventory, register):
     # --- key_match: certificate -> private key with an identical SPKI
     cert_fp = {n["id"]: _asset_spki(a) for n, a in certs}
     key_fp = {n["id"]: _asset_spki(a) for n, a in keys}
+    pub_fp = {n["id"]: _asset_spki(a) for n, a in pubs}
     for cn, _a in certs:
         fp = cert_fp.get(cn["id"])
         if not fp:
@@ -231,6 +255,24 @@ def build_graph(inventory, register):
         for kn, _k in keys:
             if key_fp.get(kn["id"]) == fp:
                 edges.append(_edge(cn["id"], kn["id"], "key_match",
+                                   "spki-sha256:%s" % fp[:12]))
+        # v0.2.3: a published public key file whose SPKI matches a
+        # certificate IS that certificate's key material — the graph must
+        # connect them (e.g. `ssh-keygen -y` exports of a TLS host key).
+        for pn, _p in pubs:
+            if pub_fp.get(pn["id"]) == fp:
+                edges.append(_edge(cn["id"], pn["id"], "key_match",
+                                   "spki-sha256:%s" % fp[:12]))
+    # key_match (public key -> private key): the public half belongs to the
+    # private key — direction follows the established convention (edges
+    # point toward the more sensitive object: cert -> pub -> priv).
+    for pn, _p in pubs:
+        fp = pub_fp.get(pn["id"])
+        if not fp:
+            continue
+        for kn, _k in keys:
+            if key_fp.get(kn["id"]) == fp:
+                edges.append(_edge(pn["id"], kn["id"], "key_match",
                                    "spki-sha256:%s" % fp[:12]))
 
     # --- issued_by: leaf cert -> inventory cert whose subject DN equals the
@@ -248,8 +290,11 @@ def build_graph(inventory, register):
                                    "issuer-dn-match"))
 
     # --- serves: TLS/SSH endpoint -> inventory certificate presenting the
-    #     same SPKI (the collector records the fingerprint of the cert the
-    #     endpoint actually presented — live evidence, not an assumption)
+    #     same SPKI (the collector records the fingerprint of the key the
+    #     endpoint actually presented — live evidence, not an assumption;
+    #     since v0.2.3 SSH host keys carry their fingerprint from the wire
+    #     format, so a serves edge can originate from an SSH endpoint when a
+    #     certificate in the inventory holds the same key material)
     for en, ea in endpoints:
         fp = ea.get("spki_sha256")
         if not fp:

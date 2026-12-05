@@ -8,9 +8,13 @@ properties of algorithms, and never attempts to break, stress or weaken any
 mechanism (see the separation charter in README.md).
 
 Collectors (all read-only, all against explicitly authorized scopes):
-  - certfile : X.509 certificates and keys on disk (openssl CLI, no deps)
+  - certfile : X.509 certificates, keys and PUBLIC keys on disk (openssl
+               CLI, no deps; OpenSSH-format .pub lines parsed by spki.py)
   - tls      : live TLS endpoints (stdlib ssl)
-  - ssh      : SSH host keys (ssh-keyscan, optional — skipped if absent)
+  - ssh      : SSH host keys (ssh-keyscan, optional — skipped if absent);
+               since v0.2.3 each key carries its SPKI SHA-256 fingerprint
+               and exact key size derived from the wire format (spki.py),
+               so a `serves` edge can originate from an SSH endpoint
   - jose     : JWT / JWK / JOSE artefacts in files
   - source   : cryptographic references in source code
 
@@ -39,8 +43,10 @@ import subprocess
 import sys
 from datetime import datetime, timezone
 
+from . import spki
+
 ENGINE_NAME = "harch-crypto-engine"
-ENGINE_VERSION = "0.2.2"
+ENGINE_VERSION = "0.2.3"
 
 # ---------------------------------------------------------------------------
 # helpers
@@ -201,23 +207,27 @@ def collect_certfiles(paths):
                 spki_sha256=spki_sha256_from_pem(raw),
                 source="certfile"))
             continue
-        # --- RSA private key?
+        # --- RSA private key? The 'Private-Key:' header is REQUIRED: the rsa
+        # reader also accepts PUBLIC RSA PEMs (it prints 'Public-Key:' for
+        # them) — a public key must not be recorded as a private key; it
+        # falls through to the public-key branches below.
         text = _openssl(["rsa", "-noout", "-text"], raw)
-        if text:
-            m = re.search(r"Private-Key:\s*\((\d+) bit", text)
+        m = re.search(r"Private-Key:\s*\((\d+) bit", text or "")
+        if text and m:
             assets.append(dict(
                 kind="private-key", location=f, algorithm="rsa",
-                key_size=int(m.group(1)) if m else None,
+                key_size=int(m.group(1)),
                 spki_sha256=spki_sha256_from_private_pem(raw),
                 source="certfile"))
             continue
         # --- EC private key? 'openssl ec' accepts ANY key type since
         # openssl 3.x (it prints Ed25519/X25519/DSA keys too), so accept the
-        # result as EC only with real EC evidence: a curve OID/NIST curve.
-        # Anything else falls through to the typed probes below — an
-        # Ed25519 key previously landed here mislabelled as 'ec'.
+        # result as EC only with real EC evidence: a curve OID/NIST curve AND
+        # the 'Private-Key:' header (a public EC PEM prints 'Public-Key:').
+        # Anything else falls through — an Ed25519 key previously landed here
+        # mislabelled as 'ec', and a public EC PEM still would.
         text = _openssl(["ec", "-noout", "-text"], raw)
-        if text and ("ASN1 OID:" in text or "NIST CURVE:" in text):
+        if text and "Private-Key:" in text and ("ASN1 OID:" in text or "NIST CURVE:" in text):
             m = re.search(r"Private-Key:\s*\((\d+) bit", text)
             curve = re.search(r"ASN1 OID:\s*(\S+)", text)
             assets.append(dict(
@@ -228,12 +238,13 @@ def collect_certfiles(paths):
                 source="certfile"))
             continue
         # --- DSA private key? (quantum-vulnerable, min 2048 — see risk.KB)
+        # Same 'Private-Key:' requirement as above.
         text = _openssl(["dsa", "-noout", "-text"], raw)
-        if text:
-            m = re.search(r"Private-Key:\s*\((\d+) bit", text)
+        m = re.search(r"Private-Key:\s*\((\d+) bit", text or "")
+        if text and m:
             assets.append(dict(
                 kind="private-key", location=f, algorithm="dsa",
-                key_size=int(m.group(1)) if m else None,
+                key_size=int(m.group(1)),
                 spki_sha256=spki_sha256_from_private_pem(raw),
                 source="certfile"))
             continue
@@ -241,13 +252,42 @@ def collect_certfiles(paths):
         #     parse; the typed header ('ED25519 Private-Key:') carries the
         #     algorithm, whatever key-size line it may or may not print.
         text = _openssl(["pkey", "-noout", "-text"], raw)
-        if text:
-            m = re.match(r"\s*([A-Za-z0-9]+) Private-Key:", text)
-            if m:
+        m = re.match(r"\s*([A-Za-z0-9]+) Private-Key:", text or "")
+        if text and m:
+            assets.append(dict(
+                kind="private-key", location=f,
+                algorithm=m.group(1).lower(), key_size=None,
+                spki_sha256=spki_sha256_from_private_pem(raw),
+                source="certfile"))
+            continue
+        # --- PEM SubjectPublicKeyInfo (a published public key: SPKI PEM,
+        #     PKCS#1 public PEM ... whatever openssl -pubin converts).
+        #     AFTER every private probe: 'openssl pkey -pubin' also accepts
+        #     PRIVATE key PEMs (verified — it emits their public half), so
+        #     ordering here is what keeps the kinds honest. Properties come
+        #     from spki.py's DER reader, not from per-build text scraping.
+        pub_der = _openssl_bytes(["pkey", "-pubin", "-outform", "DER"], raw)
+        props = spki.spki_properties_from_der(pub_der) if pub_der else None
+        if props:
+            assets.append(dict(
+                kind="public-key", location=f,
+                algorithm=props["algorithm"], key_size=props["key_size"],
+                curve=props.get("curve"),
+                spki_sha256=spki.spki_sha256_from_der(pub_der),
+                source="certfile"))
+            continue
+        # --- OpenSSH one-line public key (id_*.pub, *_ed25519.pub,
+        #     authorized_keys exports): "<type> <base64> [comment]" —
+        #     parsed from the wire format by spki.py (no ssh-keygen needed).
+        if raw and not raw.lstrip().startswith(b"-----"):
+            props = spki.from_openssh_line(
+                raw.decode("utf-8", "replace").strip().splitlines()[0])
+            if props:
                 assets.append(dict(
-                    kind="private-key", location=f,
-                    algorithm=m.group(1).lower(), key_size=None,
-                    spki_sha256=spki_sha256_from_private_pem(raw),
+                    kind="public-key", location=f,
+                    algorithm=props["algorithm"], key_size=props["key_size"],
+                    curve=props.get("curve"),
+                    spki_sha256=props["spki_sha256"],
                     source="certfile"))
     return assets
 
@@ -289,6 +329,17 @@ def collect_tls(host, port, timeout=8):
 # ---------------------------------------------------------------------------
 
 def collect_ssh(host, port=22):
+    """SSH host keys via ssh-keyscan, with SPKI evidence from the wire format.
+
+    Each recognized key (ssh-rsa, ssh-dss, ssh-ed25519, ecdsa-sha2-nistp*)
+    carries its exact key size and its SPKI SHA-256 fingerprint derived by
+    harch_crypto/spki.py from the RFC 4251 blob — real evidence, identical to
+    what an X.509 cert would present for the same key material, so the
+    dependency graph can link the endpoint to an inventory certificate
+    (`serves` edge, previously TLS-only). Unknown/foreign key types
+    (sk-*, *-cert-* ...) are still inventoried by name, without a fingerprint
+    — absence of evidence, never a guess.
+    """
     assets = []
     try:
         p = subprocess.run(["ssh-keyscan", "-T", "5", "-p", str(port), host],
@@ -298,14 +349,16 @@ def collect_ssh(host, port=22):
             if not line or line.startswith("#"):
                 continue
             parts = line.split()
-            if len(parts) >= 3:
-                ktype = parts[1]
-                bits = None
-                m = re.match(r"(ssh-rsa|ssh-dss)\s+(\d+)", line)
-                if m:
-                    bits = int(m.group(2))
-                assets.append(dict(kind="ssh-host-key", location="%s:%s" % (host, port),
-                                   algorithm=ktype, key_size=bits, source="ssh"))
+            if len(parts) < 3:
+                continue
+            ktype = parts[1]
+            props = spki.from_openssh_line(" ".join(parts[1:]))
+            assets.append(dict(kind="ssh-host-key",
+                               location="%s:%s" % (host, port),
+                               algorithm=ktype,
+                               key_size=props["key_size"] if props else None,
+                               spki_sha256=props["spki_sha256"] if props else None,
+                               source="ssh"))
     except FileNotFoundError:
         assets.append(dict(kind="ssh-host-key", location="%s:%s" % (host, port),
                            algorithm=None, error="ssh-keyscan not available", source="ssh"))

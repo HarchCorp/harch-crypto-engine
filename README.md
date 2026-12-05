@@ -25,9 +25,13 @@ Part of the ecosystem:
 
 1. **Discovery** (`harch_crypto/discovery.py`) — inventories where an estate
    depends on cryptographic mechanisms:
-   - X.509 certificates and keys on disk (`openssl` CLI — no dependencies)
+   - X.509 certificates, keys and published public keys on disk (`openssl`
+     CLI — no dependencies; OpenSSH-format `.pub` lines parsed from the
+     wire format by `harch_crypto/spki.py`)
    - live TLS endpoints (stdlib `ssl`: certificate, protocol version, cipher)
-   - SSH host keys (`ssh-keyscan`, optional)
+   - SSH host keys (`ssh-keyscan`, optional) — each recognized key carries
+     its exact size and SPKI SHA-256 fingerprint derived from the wire
+     format, so the graph can link an SSH endpoint to matching key material
    - JOSE artefacts (JWT algorithms, JWK key types) in files
    - cryptographic references in source code (RSA, EC, Ed25519, SHA-1, SHA-2,
      AES, 3DES, ML-KEM, ML-DSA)

@@ -13,6 +13,13 @@ committed):
     the RSA CA would change its signature field to sha256WithRSAEncryption,
     which the parity-locked risk.classify() falls back to for `id-ecPublicKey`,
     misclassifying it as family rsa with a false weak 256-bit key, 56 -> 81)
+  - PUBLIC keys (v0.2.3): the portal RSA key exported as an OpenSSH-format
+    .pub line (the same key material as the portal certificate — the graph
+    links them through matching SPKI fingerprints), the API certificate's
+    EC public key as a SubjectPublicKeyInfo PEM, and a standalone Ed25519
+    deploy-key public half. Published public keys are part of every real
+    estate (deploy keys, host keys, exported key material) and used to be
+    invisible to the CBOM (roadmap rank 10).
   - JOSE artefacts: an RS256 JWT, an HS256 JWT, an EC JWK
   - source files with deliberate cryptographic references
   - assets_register.json: sensitivity / horizon / complexity per fixture —
@@ -24,6 +31,8 @@ environment required by the research/commerce separation charter.
 import base64
 import json
 import os
+import re
+import shutil
 import subprocess
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -119,6 +128,73 @@ def gen_source():
         "package pilot\n")
 
 
+def _mpint(n):
+    return (n or 0).to_bytes(max(1, (n.bit_length() + 7) // 8), "big")
+
+
+def _wire(name, *fields):
+    def wstr(b):
+        return len(b).to_bytes(4, "big") + b
+    return wstr(name.encode()) + b"".join(wstr(f) for f in fields)
+
+
+def _hexdump(text):
+    """Concatenate the hex-dump lines of an openssl -text section."""
+    return "".join(l.replace(":", "").replace(" ", "")
+                   for l in text.splitlines()
+                   if l.strip() and
+                   all(c in "0123456789abcdefABCDEF:" for c in l.replace(" ", "")))
+
+
+def gen_pubkeys():
+    """Published public keys — the v0.2.3 asset kind (roadmap rank 10).
+
+    No ssh-keygen dependency: the OpenSSH wire framing (RFC 4251 string /
+    RFC 4253 ssh-rsa / RFC 8709 ssh-ed25519) is built here from the
+    openssl-extracted components. The engine's wire PARSER is cross-checked
+    against openssl's own SPKI conversion in the unit tests, so a framing
+    mistake in these fixtures cannot go unnoticed (the key_match evidence
+    would not match the certificate's SPKI and the graph would lose the
+    edge).
+    """
+    d = os.path.join(OUT, "pubkeys")
+    os.makedirs(d, exist_ok=True)
+    # 1. the portal RSA key's public half, OpenSSH format — same keypair as
+    #    certs/portal_rsa2048.pem/.key: the graph gains the cert -> pub ->
+    #    private key chain on matching SPKI fingerprints
+    text = sh(["openssl", "rsa", "-in",
+               os.path.join(OUT, "certs", "portal_rsa2048.key"),
+               "-noout", "-text"]).decode()
+    # case-insensitive splits: openssl prints 'Modulus:' in SPKI text but
+    # 'modulus:' in RSA private-key text (3.x), 'Exponent:' both ways
+    n = int(_hexdump(re.split(r"[Mm]odulus:", text)[1]
+                     .split("Exponent:")[0].split("exponent:")[0]), 16)
+    exp_line = re.split(r"[Ee]xponent:", text)[1].splitlines()[0].strip()
+    e = int(exp_line.split("(")[0], 10)
+    blob = _wire("ssh-rsa", _mpint(e), _mpint(n))
+    open(os.path.join(d, "portal_rsa2048.pub"), "w").write(
+        "ssh-rsa %s lab-fixture\n" % base64.b64encode(blob).decode())
+    # 2. the API certificate's public key, SubjectPublicKeyInfo PEM —
+    #    matches certs/api_ecdsa_p256.pem (self-signed EC leaf)
+    pub = sh(["openssl", "x509", "-pubkey", "-noout", "-in",
+              os.path.join(OUT, "certs", "api_ecdsa_p256.pem")])
+    open(os.path.join(d, "api_ecdsa_p256.pub.pem"), "wb").write(pub)
+    # 3. a standalone Ed25519 deploy-key public half — classified, scored,
+    #    but attached to no certificate (isolated node in the graph); the
+    #    private half never touches the fixtures directory
+    tmp = os.path.join(OUT, ".tmp_deploy_key")
+    os.makedirs(tmp, exist_ok=True)
+    priv = os.path.join(tmp, "deploy_ed25519.key")
+    sh(["openssl", "genpkey", "-algorithm", "ed25519", "-out", priv])
+    ed_text = sh(["openssl", "pkey", "-pubout", "-in", priv,
+                  "-noout", "-text"]).decode()
+    point = bytes.fromhex(_hexdump(ed_text.split("pub:")[1]))
+    blob = _wire("ssh-ed25519", point)
+    shutil.rmtree(tmp)  # the private half must not survive in the scanned scope
+    open(os.path.join(d, "deploy_ed25519.pub"), "w").write(
+        "ssh-ed25519 %s lab-fixture\n" % base64.b64encode(blob).decode())
+
+
 def gen_register():
     reg = {
         os.path.join(OUT, "certs", "ca_root_rsa3072.pem"): dict(
@@ -129,6 +205,12 @@ def gen_register():
             protects="customer portal sessions", sensitivity=3, horizon=2032, complexity=2),
         os.path.join(OUT, "certs", "api_ecdsa_p256.pem"): dict(
             protects="internal API authentication", sensitivity=2, horizon=2029, complexity=1),
+        os.path.join(OUT, "pubkeys", "portal_rsa2048.pub"): dict(
+            protects="customer portal sessions", sensitivity=3, horizon=2032, complexity=2),
+        os.path.join(OUT, "pubkeys", "api_ecdsa_p256.pub.pem"): dict(
+            protects="internal API authentication", sensitivity=2, horizon=2029, complexity=1),
+        os.path.join(OUT, "pubkeys", "deploy_ed25519.pub"): dict(
+            protects="deploy pipeline access", sensitivity=4, horizon=2033, complexity=2),
         os.path.join(OUT, "tokens", "session_rs256.json"): dict(
             protects="portal session tokens", sensitivity=3, horizon=2031, complexity=2),
         os.path.join(OUT, "tokens", "legacy_hs256.json"): dict(
@@ -150,6 +232,7 @@ def main():
         shutil.rmtree(OUT)
     os.makedirs(OUT, exist_ok=True)
     gen_certs()
+    gen_pubkeys()
     gen_jose()
     gen_source()
     gen_register()

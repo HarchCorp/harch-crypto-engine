@@ -165,6 +165,29 @@ def main():
               and e["evidence"].startswith("spki-sha256:") for e in key_match),
           key_match)
 
+    # v0.2.3 — published public keys (roadmap rank 10)
+    portal_pub_id = "asset:" + os.path.join(FIXTURES, "pubkeys", "portal_rsa2048.pub")
+    api_pub_id = "asset:" + os.path.join(FIXTURES, "pubkeys", "api_ecdsa_p256.pub.pem")
+    deploy_pub_id = "asset:" + os.path.join(FIXTURES, "pubkeys", "deploy_ed25519.pub")
+    api_id = "asset:" + os.path.join(FIXTURES, "certs", "api_ecdsa_p256.pem")
+    km_triangle = (any(e["from"] == portal_id and e["to"] == portal_pub_id for e in key_match)
+                   and any(e["from"] == portal_pub_id and e["to"] == portal_key_id for e in key_match)
+                   and any(e["from"] == api_id and e["to"] == api_pub_id for e in key_match))
+    check("graph: key_match — cert -> public key -> private key (OpenSSH .pub + "
+          "SPKI PEM public halves match their certificate by SPKI)", km_triangle, key_match)
+    deploy = next((x for x in q1
+                   if x["asset"].get("location") == os.path.join(FIXTURES, "pubkeys", "deploy_ed25519.pub")), None)
+    check("risk: the Ed25519 deploy public key is classified (ssh-ed25519, "
+          "quantum-vulnerable) — published keys are no longer invisible",
+          deploy is not None and deploy["score"] > 0
+          and deploy["asset"]["algorithm"] == "ssh-ed25519", deploy)
+    api_pub = next((x for x in q1
+                    if x["asset"].get("location") == os.path.join(FIXTURES, "pubkeys", "api_ecdsa_p256.pub.pem")), None)
+    check("risk: the EC public key (PEM SPKI) is classified via the case-insensitive "
+          "KB fallback — same score as its certificate",
+          api_pub is not None and api_pub["score"] > 0
+          and api_pub["asset"]["algorithm"] == "id-ecPublicKey", api_pub)
+
     tls_id = "asset:127.0.0.1:%d" % port if tls_ok else None
     serves = by_type.get("serves", [])
     check("graph: serves edge — ephemeral TLS endpoint -> certificate it presents",
@@ -176,7 +199,7 @@ def main():
     every_system_protects = all(any(e["from"] == s["id"] for e in protects)
                                 for s in systems)
     check("graph: protects edges — every register system protects its asset(s)",
-          len(systems) == 9 and every_system_protects and len(protects) >= 9,
+          len(systems) == 10 and every_system_protects and len(protects) == 13,
           (len(systems), len(protects)))
 
     asset_nodes = [n for n in graph["nodes"]
@@ -207,6 +230,9 @@ def main():
         ("sys:payment-service-key-material", "algo:rsa-null"),
         ("sys:legacy-gateway-sessions", "algo:rsa-null"),
         ("sys:lab-root-of-trust", "algo:rsa-3072"),
+        # v0.2.3: the deploy public key joins the graph — its system now
+        # reaches a quantum-vulnerable algorithm through it
+        ("sys:deploy-pipeline-access", "algo:ed25519-256"),
     }
     check("graph: chains — exactly the expected (system, quantum-vulnerable "
           "algorithm) pairs; none for HMAC/ML-KEM systems",

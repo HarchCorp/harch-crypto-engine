@@ -94,6 +94,9 @@ W_COMPLEXITY = 4    # per replacement-complexity tier (1-3) — start earlier
 W_PQC = 0           # already post-quantum: no migration pressure
 
 
+_KB_LOWER = {k.lower(): v for k, v in KB.items()}
+
+
 def classify(asset):
     """Map an inventory asset onto the knowledge base. Returns (entry, algo_key)."""
     algo = (asset.get("algorithm") or "").lower()
@@ -101,6 +104,8 @@ def classify(asset):
     for key in (algo, sig, algo.replace(" ", "")):
         if key in KB:
             return KB[key], key
+        if key in _KB_LOWER:
+            return _KB_LOWER[key], key
     # families by prefix
     # (alignement coordonné 2026-12-05, roadmap rank 4 : les noms PQC
     #  paramétrés doivent rejoindre leur famille — ml-kem-768 → ml-kem,

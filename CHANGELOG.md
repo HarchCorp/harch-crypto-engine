@@ -1,5 +1,56 @@
 # Changelog — Harch CryptoMap Engine
 
+## 0.2.3 — 2026-12-06 (chantier 53: published public keys + SSH SPKI evidence)
+
+Roadmap rank 10 fully closed (the two remaining sub-items: SPKI public-key
+collection and SSH `serves` edges). **Additive**: the graph contract keeps
+schema `harch-crypto-dependency-graph/1.0` — one new asset kind
+(`public-key`), two key_match direction extensions, and `serves` edges can
+now originate from SSH endpoints. Coordinated with harch-cryptomap (kinds
+added to the TS parser; dataset refreshed from this tag; the pre-existing
+TS KB parity gap — 7 missing entries — closed on that side).
+
+- `harch_crypto/spki.py` (new) — pure-stdlib SubjectPublicKeyInfo plumbing:
+  SSH wire format → SPKI DER (RFC 4251/4253/5656/8709; ssh-rsa, ssh-dss,
+  ssh-ed25519, ecdsa-sha2-nistp256/384/521) and SPKI DER → published
+  properties (algorithm OID, key size, curve). Every parse failure returns
+  None — absence of evidence, never an invented fingerprint. The unit tests
+  cross-check each supported type against openssl's own DER conversion of
+  the same key material (two independent implementations must agree
+  byte-for-byte).
+- `harch_crypto/discovery.py` — the certfile collector inventories PUBLIC
+  keys on disk (kind `public-key`): PEM SubjectPublicKeyInfo (openssl
+  `-pubin`, properties read from the DER — no per-build text scraping) and
+  OpenSSH one-line `.pub` files. Private-key probes now REQUIRE the
+  `Private-Key:` header — `openssl rsa`/`ec`/`dsa` also read public PEMs
+  and would mislabel them as private keys (latent defect, now structurally
+  impossible). The SSH collector records each recognized host key's exact
+  size and SPKI fingerprint from the wire format (finding 5 closed: the
+  `serves` edge existed for TLS only while the docstring claimed TLS/SSH).
+- `harch_crypto/dependency.py` — key_match connects certificate →
+  public-key (the certificate publishes that key material) and public-key →
+  private-key (the public half belongs to that private key), evidence
+  `spki-sha256:<12>` as before; direction convention unchanged (toward the
+  more sensitive object). `serves` needs no code change: ssh-host-key
+  endpoints carry an SPKI fingerprint now, so an SSH endpoint serving key
+  material present in an inventory certificate links to it.
+- `harch_crypto/risk.py` — case-insensitive KB fallback in `classify`:
+  `id-ecPublicKey`/`rsaEncryption` reached the KB only in exact case, and a
+  bare public key carries no signature field to rescue it (an EC public key
+  scored 0 "unknown" while its own certificate scored 56). No KB content
+  change; zero score drift on pre-existing assets (their exact-case and
+  signature hits resolve first).
+- `lab/gen_fixtures.py` + demo dataset — three public-key fixtures: the
+  portal key's OpenSSH-format public half (key_match chain cert → pub →
+  priv on real SPKI evidence), the API certificate's EC public key as SPKI
+  PEM, and a standalone Ed25519 deploy public half. assets=19 (was 16),
+  quantum-vulnerable=16 (was 13), chains=10 (was 9).
+- Versioning hygiene: `pyproject.toml` was still 0.2.0 — it now follows
+  `ENGINE_VERSION` (0.2.3).
+- Tests: 104 unit (was 87; +17: oracle vectors, malformed-input guards,
+  collectors, graph triangle, serves-from-SSH, case-insensitive KB),
+  selftest 34/34 (+3 checks).
+
 ## 0.2.2 — 2026-12-05 (chantier 49: crv-only JWK classification)
 
 Coordinated with harch-cryptomap (TS KB mirrors the entries; dataset
